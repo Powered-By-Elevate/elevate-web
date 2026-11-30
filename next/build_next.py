@@ -515,7 +515,7 @@ def build():
     steps = "".join(f'<div class="step">{v}<span class="step__n">0{n}</span><small>{a}</small><h3>{b}</h3><p>{c}</p></div>'
                     for n, ((a, b, c), v) in enumerate(zip(B.HOW, vizzes), 1))
     schools_list = [x for x in B.SCHOOLS if "Libertas" not in x[1]]
-    schools = "".join(f'<article class="card rv"><div style="background-image:url(/img/{i})"></div><section><h3>{n}</h3><small>{a} &middot; {s}</small></section></article>'
+    schools = "".join(f'<article class="card rv"><div style="background-image:url(/img/{i})"></div><section><h3>{n}</h3><small>{a}{" &middot; " + s if s else ""}</small></section></article>'
                       for i, n, a, s in schools_list)
     # every frame filled the same way (the old site's per-photo zooms exposed the edge of Vicki's file);
     # her photo is trimmed of the light one-pixel rows its file carries top and bottom
