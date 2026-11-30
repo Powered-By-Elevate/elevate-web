@@ -12,11 +12,11 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=831769d7d1';
-import * as C from '../chart.js?v=831769d7d1';
-import * as U from '../ui.js?v=831769d7d1';
-import * as M from '../calm.js?v=831769d7d1';
-import { esc, icon } from '../icons.js?v=831769d7d1';
+import * as F from '../fmt.js?v=4031566811';
+import * as C from '../chart.js?v=4031566811';
+import * as U from '../ui.js?v=4031566811';
+import * as M from '../calm.js?v=4031566811';
+import { esc, icon } from '../icons.js?v=4031566811';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -78,7 +78,7 @@ function notConnected(s, title) {
   return M.page(M.head({ eyebrow: 'HR · not connected', title,
     line: 'No HR or payroll system is connected, so this page shows no figures rather than a guess.' }) +
     M.section({ title: 'What fills this page', note: rec ? `We recommend ${esc(rec.name)}.` : 'No HR system connected.',
-      right: U.btn('Integrations', { act: 'go', arg: 'settings', sm: true }),
+      right: U.btn('Integrations', { act: 'conns', sm: true }),
       body: `<p class="cm-hr-empty">The HR tab reads headcount, pay runs, hours, time off and certifications from the
         company's own HR system and never keeps a copy of its own.
         ${rec ? `Connect ${esc(rec.name)} under Settings, Integrations, and these pages fill from it.` : ''}</p>` }));
@@ -458,7 +458,7 @@ const hiring = page('Hiring', ({ q, s, sys }) => {
     const alt = recommended(s, c => c.ats && c.id !== sys.id);
     return M.page(head(sys, 'Hiring', `${esc(sys.name)} does not hold hiring, so this page shows no applicant figures.`) +
       M.section({ title: 'Where hiring would come from',
-        note: `Not held in ${esc(shortOf(sys))}.`, right: U.btn('Integrations', { act: 'go', arg: 'settings', sm: true }),
+        note: `Not held in ${esc(shortOf(sys))}.`, right: U.btn('Integrations', { act: 'conns', sm: true }),
         body: `<p class="cm-hr-empty">Open roles and applicants live wherever the company recruits today, and nothing is shown
           here until a system that holds them is connected.
           ${alt ? `${esc(alt.name)} carries recruiting alongside HR, so connecting it would fill this page.` : ''}</p>` }));
