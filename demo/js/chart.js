@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=4031566811';
-import { mix } from './color.js?v=4031566811';
+import { esc, hash } from './icons.js?v=5c576ab200';
+import { mix } from './color.js?v=5c576ab200';
 
 const W = 720;
 let uid = 0;

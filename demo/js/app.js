@@ -7,22 +7,22 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=4031566811';
-import { Q, loadData } from './query.js?v=4031566811';
-import * as F from './fmt.js?v=4031566811';
-import * as C from './chart.js?v=4031566811';
-import * as U from './ui.js?v=4031566811';
-import { esc, icon, brandMark } from './icons.js?v=4031566811';
-import { financePages } from './pages/finance.js?v=4031566811';
-import { opsPages } from './pages/ops.js?v=4031566811';
-import { miscPages } from './pages/misc.js?v=4031566811';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=4031566811';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=4031566811';
-import * as Chooser from './chooser.js?v=4031566811';
-import * as Present from './present.js?v=4031566811';
-import * as World from './world.js?v=4031566811';
-import * as Gate from './gate.js?v=4031566811';
-import * as Site from './site.js?v=4031566811';
+import { Settings, paletteFrom } from './settings.js?v=5c576ab200';
+import { Q, loadData } from './query.js?v=5c576ab200';
+import * as F from './fmt.js?v=5c576ab200';
+import * as C from './chart.js?v=5c576ab200';
+import * as U from './ui.js?v=5c576ab200';
+import { esc, icon, brandMark } from './icons.js?v=5c576ab200';
+import { financePages } from './pages/finance.js?v=5c576ab200';
+import { opsPages } from './pages/ops.js?v=5c576ab200';
+import { miscPages } from './pages/misc.js?v=5c576ab200';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=5c576ab200';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=5c576ab200';
+import * as Chooser from './chooser.js?v=5c576ab200';
+import * as Present from './present.js?v=5c576ab200';
+import * as World from './world.js?v=5c576ab200';
+import * as Gate from './gate.js?v=5c576ab200';
+import * as Site from './site.js?v=5c576ab200';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
