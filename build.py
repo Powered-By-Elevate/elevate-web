@@ -495,7 +495,7 @@ def people():
 def proof_cards(items):
     return "".join(f'<div class="proof" style="background-image:url(img/{img})"><div><h3>{t}</h3><small>{a}<br>{b}</small></div></div>' for img, t, a, b in items)
 
-SCHOOLS = [("q3-017.jpg", "Cogito Academy", "Lancaster, SC", "1,000 students"), ("polaris-tech.jpg", "Polaris Tech Charter School", "Ridgeland, SC", "280 students"),
+SCHOOLS = [("sail-evans.jpg", "School for Arts-Infused Learning (SAIL)", "Evans, GA", ""), ("polaris-front.jpg", "Polaris Tech Charter School", "Ridgeland, SC", "280 students"),
            ("q3-020.jpg", "Libertas Academy", "Colleton, SC", "510 students")]
 BUILDS = [("tnc-nova.jpg", "Nova River District", "Rome, GA", "250 homes &middot; completed 2025"), ("tnc-gs.jpg", "Student housing at Georgia Southern", "Statesboro, GA", "82 residences &middot; completed 2026"),
           ("tnc-gt.jpg", "Student housing at Georgia Tech", "Atlanta, GA", "55 residences &middot; underway")]
