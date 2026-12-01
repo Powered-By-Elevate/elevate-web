@@ -177,7 +177,7 @@ SVC = {"Financial Management": ("team-table.jpg", "photo", "Month-end, on the ca
        "Operations & Execution": ("team-hands.jpg", "photo", "Decided this week, done this week"),
        "HR, Payroll & People": ("team-review-desk.jpg", "photo", "Every employee, one home base"),
        "Marketing": ("team-talk.jpg", "photo", "Campaigns held to a calendar"),
-       "Business Intelligence": ("bi-desk-construction-pl.jpg", "laptop", "The real dashboard on a demo company")}
+       "Business Intelligence": ("bi-desk-construction-pl.jpg", "laptop", "The real dashboard on a sample company")}
 
 
 def services():
@@ -234,8 +234,8 @@ def education():
 {beats(rows)}</div></section>
 <section class="dash"><div class="shell"><div class="dash__copy"><span class="eyebrow rv">For the board</span><h2 class="h2 rv">The board sees it <em>before the meeting.</em></h2>
 <p class="lede rv">Statements, budget against actual and enrollment, read live from the school's own systems.</p><div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div>
-<p class="dash__note rv">A demo school network in the demo.</p></div>
-<div class="lap"><div class="devwrap devwrap--laptop">{N.device("laptop", "bi-desk-education-statements.jpg", 1280, "Board statements in the Elevate BI dashboard, demo school")}</div></div></div></section>
+<p class="dash__note rv">A sample school network in the demo.</p></div>
+<div class="lap"><div class="devwrap devwrap--laptop">{N.device("laptop", "bi-desk-education-statements.jpg", 1280, "Board statements in the Elevate BI dashboard, sample school")}</div></div></div></section>
 <section class="sec sec--cream" id="serve"><div class="shell"><div class="head"><span class="eyebrow rv">Schools we serve</span><h2 class="h2 rv">Open today. <em>Opening next.</em></h2></div>{logo_cards(B.SCHOOL_CLIENTS, 3)}</div></section>
 <section class="sec sec--white"><div class="shell"><div class="head"><span class="eyebrow rv">Grants and compliance</span><h2 class="h2 rv">Every grant dollar, <em>accounted for.</em></h2>
 <p class="lede rv">From application to expenditure tracking to the final report, documented and audit-ready all year.</p></div>{notes(grants)}</div></section>
@@ -305,8 +305,8 @@ def portal():
 <p id="msg" class="msg" role="status" aria-live="polite"></p>
 <p class="small-note">Trouble signing in? Email <a href="mailto:{B.EMAIL}">{B.EMAIL}</a>.</p></div>
 <div class="portal-demo"><span class="eyebrow" style="color:var(--gold)">Not a client yet?</span><h2 class="h2">See the <em>dashboard.</em></h2>
-<p>A tour of the real dashboard on a demo company, for every industry we serve.</p><div><a class="btn btn--gold" href="dashboard.html">See the BI Dashboard &rarr;</a></div>
-<div class="devwrap devwrap--laptop">{N.device("laptop", "bi-desk-construction-home.jpg", 1280, "The Elevate BI sign-in, demo company")}</div></div></div></section>'''
+<p>A tour of the real dashboard on a sample company, for every industry we serve.</p><div><a class="btn btn--gold" href="dashboard.html">See the BI Dashboard &rarr;</a></div>
+<div class="devwrap devwrap--laptop">{N.device("laptop", "bi-desk-construction-home.jpg", 1280, "The Elevate BI sign-in, sample company")}</div></div></div></section>'''
     return page("portal", "Client Portal", body, R.DESC.get("portal", ""), extra_js=js)
 
 

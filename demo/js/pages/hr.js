@@ -12,11 +12,11 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=c00326536b';
-import * as C from '../chart.js?v=c00326536b';
-import * as U from '../ui.js?v=c00326536b';
-import * as M from '../calm.js?v=c00326536b';
-import { esc, icon } from '../icons.js?v=c00326536b';
+import * as F from '../fmt.js?v=5c576ab200';
+import * as C from '../chart.js?v=5c576ab200';
+import * as U from '../ui.js?v=5c576ab200';
+import * as M from '../calm.js?v=5c576ab200';
+import { esc, icon } from '../icons.js?v=5c576ab200';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -78,7 +78,7 @@ function notConnected(s, title) {
   return M.page(M.head({ eyebrow: 'HR · not connected', title,
     line: 'No HR or payroll system is connected, so this page shows no figures rather than a guess.' }) +
     M.section({ title: 'What fills this page', note: rec ? `We recommend ${esc(rec.name)}.` : 'No HR system connected.',
-      right: U.btn('Integrations', { act: 'go', arg: 'settings', sm: true }),
+      right: U.btn('Integrations', { act: 'conns', sm: true }),
       body: `<p class="cm-hr-empty">The HR tab reads headcount, pay runs, hours, time off and certifications from the
         company's own HR system and never keeps a copy of its own.
         ${rec ? `Connect ${esc(rec.name)} under Settings, Integrations, and these pages fill from it.` : ''}</p>` }));
@@ -183,7 +183,7 @@ const home = page('HR home', ({ q, s, sys }) => {
     figs([
       { label: 'Headcount', value: F.num(all.length), note: `${leave} on leave` },
       ats ? { label: 'Open roles', value: F.num(roles.length), note: `in ${esc(shortOf(sys))} recruiting` }
-        : { label: 'Open roles', value: 'Not held', note: `${esc(shortOf(sys))} holds no hiring` },
+        : { label: 'Open roles', value: 'Not held', note: `${esc(shortOf(sys))} holds no recruitment` },
       { label: 'Out in two weeks', value: F.num(h.timeoff.out.length), note: 'approved time off' },
       { label: 'Labor this month', value: F.money(monthLabor), note: 'all in, from payroll' },
     ]) + due + team + annSec);
@@ -452,13 +452,13 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
 
 /* ----------------------------------------------------------------- Hiring */
 
-const hiring = page('Hiring', ({ q, s, sys }) => {
+const hiring = page('Recruitment', ({ q, s, sys }) => {
   const h = hr(q), g = h.hiring;
   if (!sys.ats) {
     const alt = recommended(s, c => c.ats && c.id !== sys.id);
-    return M.page(head(sys, 'Hiring', `${esc(sys.name)} does not hold hiring, so this page shows no applicant figures.`) +
-      M.section({ title: 'Where hiring would come from',
-        note: `Not held in ${esc(shortOf(sys))}.`, right: U.btn('Integrations', { act: 'go', arg: 'settings', sm: true }),
+    return M.page(head(sys, 'Recruitment', `${esc(sys.name)} does not hold recruitment, so this page shows no applicant figures.`) +
+      M.section({ title: 'Where recruitment would come from',
+        note: `Not held in ${esc(shortOf(sys))}.`, right: U.btn('Integrations', { act: 'conns', sm: true }),
         body: `<p class="cm-hr-empty">Open roles and applicants live wherever the company recruits today, and nothing is shown
           here until a system that holds them is connected.
           ${alt ? `${esc(alt.name)} carries recruiting alongside HR, so connecting it would fill this page.` : ''}</p>` }));
@@ -496,7 +496,7 @@ const hiring = page('Hiring', ({ q, s, sys }) => {
     foldLabel: `${recent.length - 4} more`,
   });
 
-  return M.page(head(sys, 'Hiring',
+  return M.page(head(sys, 'Recruitment',
     `<b>${g.reqs.length}</b> open roles with <b>${F.num(tot[0])}</b> applicants between them. Roles fill in <b>${g.timeToFill}</b> days on average.`) +
     figs([
       { label: 'Open roles', value: F.num(g.reqs.length), note: `in ${esc(shortOf(sys))} recruiting` },

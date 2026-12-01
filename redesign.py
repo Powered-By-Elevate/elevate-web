@@ -296,7 +296,7 @@ DESC = {"index": "Elevate Managed Services runs finance, HR, marketing and live 
         "education": "Back office for charter schools: accounting, payroll, state compliance, enrollment marketing and opening readiness.",
         "contact": "Book a discovery call with Elevate Managed Services.",
         "portal": "Client sign in for the Elevate BI dashboard.",
-        "dashboard": "The Elevate BI dashboard, highlight by highlight, on a demo company for every industry."}
+        "dashboard": "The Elevate BI dashboard, highlight by highlight, on a sample company for every industry."}
 
 def page(name, title, cur, body, home=False):
     css = CSS + (TOUR_CSS if name == "dashboard" else "")
@@ -480,7 +480,7 @@ def portal():
 <p id="msg" class="msg" role="status" aria-live="polite"></p>
 <p class="small-note">Trouble signing in? Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>
 <div class="demo-box on-teal"><span class="eyebrow">Not a client yet?</span><h2 class="h2">See the <span class="hl">Dashboard</span></h2>
-<p>A tour of the real dashboard on a demo company, for every industry we serve.</p>
+<p>A tour of the real dashboard on a sample company, for every industry we serve.</p>
 <div><a class="btn btn--white" href="{R}/dashboard">See the BI Dashboard &rarr;</a></div></div></div></section>{js}"""
     return page("portal", "Client Portal", "portal", body)
 
@@ -735,13 +735,13 @@ def dashboard():
     body = f"""{phero("BI Dashboard", 'Every Number, <span class="hl">Live</span>', "One dashboard for every entity, read straight from the systems you already use.")}
 <section class="tour" id="tour"><div class="shell">
 <div class="tour__head"><span class="eyebrow">See it in action</span><h2 class="h2">The Dashboard, <span class="hl">Highlight by Highlight</span></h2>
-<p>The real dashboard, running on a demo company.</p></div>
+<p>The real dashboard, running on a sample company.</p></div>
 <div class="tour__inds" role="tablist" aria-label="Industry"></div>
 <div class="tour__grid"><div class="tour__steps" role="tablist" aria-label="Highlights"></div>
 <div class="win"><div class="win__top"><span class="win__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="win__brand">ELEVATE <em>BI</em></span><span class="win__crumb"></span><span class="win__live"><i></i>LIVE</span></div>
 <div class="win__cap" aria-live="polite"></div>
-<div class="win__view"><iframe id="tourFrame" title="Elevate BI dashboard, demo company" loading="lazy"></iframe></div>
-<div class="win__foot"><span>Demo company and figures. Every number in a client's dashboard is read from their own systems.</span><a id="tourFull" target="_blank" rel="noopener" href="/demo/#/choose">Open the full demo &rarr;</a></div></div></div>
+<div class="win__view"><iframe id="tourFrame" title="Elevate BI dashboard, sample company" loading="lazy"></iframe></div>
+<div class="win__foot"><span>Sample company and figures. Every number in a client's dashboard is read from their own systems.</span><a id="tourFull" target="_blank" rel="noopener" href="/demo/#/choose">Open the full demo &rarr;</a></div></div></div>
 </div></section>
 {quote_section()}
 <section class="sec"><div class="shell"><span class="eyebrow">How it works</span><h2 class="h2" style="margin-bottom:28px">Set Up Once, <span class="hl">Live Every Day</span></h2><div class="how">{hw}</div></div></section>

@@ -35,7 +35,7 @@ BEATS = [
      B.BIZ[4][3] + ["Enrollment marketing for schools"], ("photo", "team-plan.jpg", "Campaigns held to a calendar"), ""),
     ("bi", "Business intelligence", "Every number, live.",
      "One dashboard for every entity, read straight from the systems you already use.",
-     B.BIZ[5][3], ("phone", "bi-phone-kpis.jpg", "The figure cards of the real dashboard, on a demo company"), ""),
+     B.BIZ[5][3], ("phone", "bi-phone-kpis.jpg", "The figure cards of the real dashboard, on a sample company"), ""),
     ("schools", "Education", "The complete back office for schools.",
      "Accounting, payroll, compliance and enrollment, from the planning year to every audit after.",
      ["Monthly board financial reports", "Payroll and tax filings", "Grants and compliance", "New school launch"],
@@ -324,7 +324,7 @@ p{margin:0}h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
 .team{padding:clamp(90px,10vw,140px) 0;background:var(--paper)}
 .team__head{display:grid;gap:16px;max-width:760px;margin-bottom:48px}
 .people{display:grid;gap:24px;grid-template-columns:repeat(2,1fr)}
-@media(min-width:900px){.people{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.people{grid-template-columns:repeat(4,1fr)}}
 .person .ph{aspect-ratio:4/5;border-radius:20px;background-size:cover;background-position:center 20%;filter:saturate(.9);transition:transform .6s var(--ease)}
 .person:hover .ph{transform:translateY(-6px)}
 .person h3{font:500 21px/1.2 var(--serif);margin-top:14px}.person p{color:var(--ink2);font-size:14.5px;line-height:1.4}
@@ -546,8 +546,8 @@ def build():
 
 <section class="dash"><div class="shell"><div class="dash__copy"><span class="eyebrow rv">Business intelligence</span><h2 class="h2 rv">Leaders see the answer. <em>Finance sees the detail.</em></h2>
 <p class="lede rv">One dashboard for every entity, cut to each person&rsquo;s role.</p>
-<div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div><p class="dash__note rv">Figures from the demo school network in the demo.</p></div>
-<div class="lap"><div class="devwrap devwrap--laptop">{device("laptop", "bi-desk-education-home.jpg", 1280, "The Elevate BI dashboard on a demo school network")}</div>
+<div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div><p class="dash__note rv">Figures from the sample school network in the demo.</p></div>
+<div class="lap"><div class="devwrap devwrap--laptop">{device("laptop", "bi-desk-education-home.jpg", 1280, "The Elevate BI dashboard on a sample school network")}</div>
 <div class="stat stat--a"><small>Revenue</small><b data-to="21.9" data-dec="1" data-pre="$" data-suf="M">$21.9M</b><em>Year to date</em></div>
 <div class="stat stat--b"><small>Seats filled</small><b data-to="86.6" data-dec="1" data-suf="%">86.6%</b><em>Across six campuses</em></div>
 <div class="stat stat--c"><small>Students enrolled</small><b data-to="2582">2,582</b><em>Read from the SIS</em></div></div></div></section>
