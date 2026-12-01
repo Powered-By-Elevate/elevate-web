@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=c00326536b';
-import * as C from '../chart.js?v=c00326536b';
-import * as U from '../ui.js?v=c00326536b';
-import { esc, icon } from '../icons.js?v=c00326536b';
-import * as M from '../calm.js?v=c00326536b';
+import * as F from '../fmt.js?v=5c576ab200';
+import * as C from '../chart.js?v=5c576ab200';
+import * as U from '../ui.js?v=5c576ab200';
+import { esc, icon } from '../icons.js?v=5c576ab200';
+import * as M from '../calm.js?v=5c576ab200';
 
 const PL_NAMES = {};
 
