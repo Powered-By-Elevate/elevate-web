@@ -552,6 +552,8 @@ function show(s){step=s;st.textContent='';var areas=picked('area');
 function bad(m){st.className='msg bad';st.textContent=m;}
 back.addEventListener('click',function(){show(step-1);});
 f.addEventListener('input',function(){st.textContent='';});
+/* a picked single-choice chip can be tapped again to clear it */
+f.addEventListener('click',function(e){var t=e.target;if(!t||t.type!=='radio')return;if(t.dataset.on==='1'){t.checked=false;t.dataset.on='';t.dispatchEvent(new Event('change',{bubbles:true}));}else{Array.prototype.forEach.call(f.querySelectorAll('input[name="'+t.name+'"]'),function(r){r.dataset.on='';});t.dataset.on='1';}});
 f.addEventListener('change',function(e){if(e.target.name!=='accounting')return;var w=document.getElementById('acctOtherWrap'),on=val('accounting')==='Something else';w.hidden=!on;if(on)document.getElementById('acctOther').focus();});f.addEventListener('change',function(){st.textContent='';});
 f.addEventListener('submit',function(ev){ev.preventDefault();if(val('botcheck'))return;
  if(step===1){if(!picked('area').length)return bad('Pick at least one to continue.');return show(2);}
