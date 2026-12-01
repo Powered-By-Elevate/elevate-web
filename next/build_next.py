@@ -35,7 +35,7 @@ BEATS = [
      B.BIZ[4][3] + ["Enrollment marketing for schools"], ("photo", "team-plan.jpg", "Campaigns held to a calendar"), ""),
     ("bi", "Business intelligence", "Every number, live.",
      "One dashboard for every entity, read straight from the systems you already use.",
-     B.BIZ[5][3], ("phone", "bi-phone-kpis.jpg", "The figure cards of the real dashboard, on a sample company"), ""),
+     B.BIZ[5][3], ("phone", "bi-phone-kpis.jpg", "The figure cards of the real dashboard, on a demo company"), ""),
     ("schools", "Education", "The complete back office for schools.",
      "Accounting, payroll, compliance and enrollment, from the planning year to every audit after.",
      ["Monthly board financial reports", "Payroll and tax filings", "Grants and compliance", "New school launch"],
@@ -546,8 +546,8 @@ def build():
 
 <section class="dash"><div class="shell"><div class="dash__copy"><span class="eyebrow rv">Business intelligence</span><h2 class="h2 rv">Leaders see the answer. <em>Finance sees the detail.</em></h2>
 <p class="lede rv">One dashboard for every entity, cut to each person&rsquo;s role.</p>
-<div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div><p class="dash__note rv">Figures from the sample school network in the demo.</p></div>
-<div class="lap"><div class="devwrap devwrap--laptop">{device("laptop", "bi-desk-education-home.jpg", 1280, "The Elevate BI dashboard on a sample school network")}</div>
+<div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div><p class="dash__note rv">Figures from the demo school network in the demo.</p></div>
+<div class="lap"><div class="devwrap devwrap--laptop">{device("laptop", "bi-desk-education-home.jpg", 1280, "The Elevate BI dashboard on a demo school network")}</div>
 <div class="stat stat--a"><small>Revenue</small><b data-to="21.9" data-dec="1" data-pre="$" data-suf="M">$21.9M</b><em>Year to date</em></div>
 <div class="stat stat--b"><small>Seats filled</small><b data-to="86.6" data-dec="1" data-suf="%">86.6%</b><em>Across six campuses</em></div>
 <div class="stat stat--c"><small>Students enrolled</small><b data-to="2582">2,582</b><em>Read from the SIS</em></div></div></div></section>
