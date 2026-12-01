@@ -527,7 +527,7 @@ p{margin:0}h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
 <div class="wz__step" data-step="3" hidden><h1 tabindex="-1">Tell us about your organization.</h1><p class="sub">Just the basics.</p>
 <label class="f">Organization name<input type="text" name="company" autocomplete="organization"></label>
 <div class="qgroup"><b>How many people work there?</b><div class="qchips"><label><input type="radio" name="team" value="Just me"><span>Just me</span></label><label><input type="radio" name="team" value="2 to 10"><span>2 to 10</span></label><label><input type="radio" name="team" value="11 to 50"><span>11 to 50</span></label><label><input type="radio" name="team" value="More than 50"><span>More than 50</span></label></div></div>
-<div class="qgroup"><b>What do you keep your books in?</b><div class="qchips"><label><input type="radio" name="accounting" value="QuickBooks"><span>QuickBooks</span></label><label><input type="radio" name="accounting" value="Sage"><span>Sage</span></label><label><input type="radio" name="accounting" value="Xero"><span>Xero</span></label><label><input type="radio" name="accounting" value="Spreadsheets"><span>Spreadsheets</span></label><label><input type="radio" name="accounting" value="Something else"><span>Something else</span></label><label><input type="radio" name="accounting" value="Nothing yet"><span>Nothing yet</span></label></div></div></div>
+<div class="qgroup"><b>What do you keep your books in?</b><div class="qchips"><label><input type="radio" name="accounting" value="QuickBooks"><span>QuickBooks</span></label><label><input type="radio" name="accounting" value="Sage"><span>Sage</span></label><label><input type="radio" name="accounting" value="Xero"><span>Xero</span></label><label><input type="radio" name="accounting" value="Spreadsheets"><span>Spreadsheets</span></label><label><input type="radio" name="accounting" value="Something else"><span>Something else</span></label><label><input type="radio" name="accounting" value="Nothing yet"><span>Nothing yet</span></label></div><label class="f" id="acctOtherWrap" hidden style="margin:14px 0 0">What do you use?<input type="text" name="accounting_other" id="acctOther" placeholder="Type the name"></label></div></div>
 <div class="wz__step" data-step="4" hidden><h1 tabindex="-1">Where can we reach you?</h1><p class="sub">We will reply within two business days.</p>
 <label class="f">Your name<input type="text" name="name" autocomplete="name"></label>
 <label class="f">Email<input type="email" name="email" autocomplete="email" inputmode="email"></label>
@@ -551,7 +551,8 @@ function show(s){step=s;st.textContent='';var areas=picked('area');
  var h=f.querySelector('.wz__step:not([hidden]) h1');if(h)h.focus({preventScroll:true});}
 function bad(m){st.className='msg bad';st.textContent=m;}
 back.addEventListener('click',function(){show(step-1);});
-f.addEventListener('input',function(){st.textContent='';});f.addEventListener('change',function(){st.textContent='';});
+f.addEventListener('input',function(){st.textContent='';});
+f.addEventListener('change',function(e){if(e.target.name!=='accounting')return;var w=document.getElementById('acctOtherWrap'),on=val('accounting')==='Something else';w.hidden=!on;if(on)document.getElementById('acctOther').focus();});f.addEventListener('change',function(){st.textContent='';});
 f.addEventListener('submit',function(ev){ev.preventDefault();if(val('botcheck'))return;
  if(step===1){if(!picked('area').length)return bad('Pick at least one to continue.');return show(2);}
  if(step===2)return show(3);
@@ -559,7 +560,7 @@ f.addEventListener('submit',function(ev){ev.preventDefault();if(val('botcheck'))
  if(!val('name'))return bad('Please add your name.');
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email')))return bad('Please add an email we can reply to.');
  next.disabled=true;next.textContent='Sending\u2026';
- var out={_cc:CC,_subject:'Client intake: '+val('company'),_template:'table',_captcha:'false',_replyto:val('email'),Name:val('name'),Email:val('email'),Phone:val('phone'),Organization:val('company'),'Team size':val('team'),'Books kept in':val('accounting')};
+ var out={_cc:CC,_subject:'Client intake: '+val('company'),_template:'table',_captcha:'false',_replyto:val('email'),Name:val('name'),Email:val('email'),Phone:val('phone'),Organization:val('company'),'Team size':val('team'),'Books kept in':(val('accounting')==='Something else'&&val('accounting_other'))?val('accounting_other'):val('accounting')};
  picked('area').forEach(function(k){var p=picked(k);out[A[k]]=p.length?p.join(', '):'Yes, no specifics ticked';});out['Notes']=val('notes');
  fetch(URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(out)})
  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.success==='false'||j.success===false)throw 0;});})
