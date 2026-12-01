@@ -481,6 +481,7 @@ EDU = [
 TEAM = [("fawole", "Joseph Fawole", "President", "background-size:140%;background-position:50% 14%"),
         ("knowles", "Matthew Knowles", "Financial Analyst", ""),
         ("tucker", "Amanda C. Tucker", "Director of Education &amp; Workforce Development", "background-size:150%;background-position:50% 22%"),
+        ("roach", "Bill Roach", "Director of School Leadership &amp; Business Development", ""),
         ("davis", "Marc Davis", "Chief Financial Officer", ""),
         ("russell", "Anita Russell", "Vice President of Finance", ""),
         ("provencher", "Vicki Provencher", "Controller", "background-size:118%;background-position:50% 18%"),
@@ -591,7 +592,7 @@ def services():
 <p class="lede">One financial dashboard for every entity, read straight from the accounting system and cut to each person's role. Leaders see the answer, finance sees the detail, lenders get their package in one click. Clients sign in through the client portal.</p>
 <div class="chips">{"".join(f'<span class="chip">{i}</span>' for i in inds)}</div>
 <div class="btns"><a class="btn btn--gold" href="/portal">Sign in to your dashboard</a><a class="btn btn--line" href="{DEMO}" >View the demo</a></div></div>
-<img src="img/dashboard.png" alt="The Elevate BI Dashboard showing a sample construction company" width="1400" height="945" loading="lazy"></div></section>{systems_band()}
+<img src="img/dashboard.png" alt="The Elevate BI Dashboard showing a demo construction company" width="1400" height="945" loading="lazy"></div></section>{systems_band()}
 ''')
 
 def education():
@@ -674,8 +675,8 @@ else{m.className='msg';m.innerHTML='We could not find a dashboard for <b>'+d.rep
 </div>
 <div class="demo-card deep">
 <div class="eyebrow">Not a client yet?</div>
-<h2>See it with <span class="it">a sample company.</span></h2>
-<p>Pick an industry and a sample company, and explore a live dashboard built the way that business is measured.</p>
+<h2>See it with <span class="it">a demo company.</span></h2>
+<p>Pick an industry and a demo company, and explore a live dashboard built the way that business is measured.</p>
 <div class="chips">{ind_chips}</div>
 <a class="btn btn--gold" style="justify-self:start" href="{DEMO}" >View the demo &rarr;</a></div>
 </div></div></section>{js}'''

@@ -1637,7 +1637,7 @@ body.presenting .strip[data-current="true"] {
 }
 .fold-item:hover { background: var(--tint); }
 .fold-item:focus-visible { outline: 2px solid var(--accent-lift); outline-offset: -2px; }
-.fold-item svg { grid-row: 1 / 2; color: var(--accent-ink, var(--accent)); }
+.fold-item svg { grid-row: 1 / 2; color: var(--accent); }
 .fold-item.is-co svg { color: var(--ink-2); }
 .fo-name { font-weight: 625; font-size: 14px; letter-spacing: -.005em; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1648,7 +1648,7 @@ body.presenting .strip[data-current="true"] {
 .crumbs { display: flex; align-items: center; gap: 5px; font-size: 12px; flex-wrap: wrap; }
 .crumbs button {
   background: none; border: 0; padding: 2px 4px; margin: 0; cursor: pointer;
-  font: inherit; color: var(--accent-ink, var(--accent)); border-radius: 5px;
+  font: inherit; color: var(--accent); border-radius: 5px;
 }
 .crumbs button:hover { background: var(--tint); }
 .crumbs svg { color: var(--ink-3); }
@@ -2121,9 +2121,9 @@ body.gated #shell { display: none; }
   transition: box-shadow .18s var(--hov), color .18s var(--hov), transform .18s var(--hov);
 }
 .gate-link:hover { box-shadow: var(--lift-up); color: var(--ink); transform: translateY(-1px); }
-.gate-badge { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+.gate-badge { color: var(--accent); font-weight: 600; }
 .sg-eyebrow {
-  font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink, var(--accent));
+  font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
 }
 [data-rise].enter { animation: chRise .55s var(--out) both; }
 
@@ -2212,7 +2212,7 @@ body.gated #shell { display: none; }
 .sg-level { font-size: 12px; font-weight: 600; text-align: right; color: var(--ink-soft); white-space: nowrap; }
 .sg-level small { display: block; font-weight: 400; color: var(--ink-faint); font-size: 11px; margin-top: 1px; }
 .sg-go { color: var(--ink-faint); display: grid; place-items: center; transition: transform .18s var(--hov), color .18s var(--hov); }
-.sg-person:hover .sg-go { transform: translateX(3px); color: var(--accent-ink, var(--accent)); }
+.sg-person:hover .sg-go { transform: translateX(3px); color: var(--accent); }
 .sg-foot { margin: auto 0 0; padding-top: 18px; font-size: 11.5px; color: var(--ink-faint); }
 
 @media (max-width: 900px) {
@@ -2541,7 +2541,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
   border-radius: 10px; background: var(--paper); box-shadow: var(--lift);
   font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); max-width: max-content;
 }
-.src-line svg { flex: none; margin-top: 2px; color: var(--accent-ink, var(--accent)); }
+.src-line svg { flex: none; margin-top: 2px; color: var(--accent); }
 
 /* ===================================================== one menu, one slim bar
    ⚖️ Matt, 2026-11-16 (the calm pass). The white column of page names beside

@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=5c576ab200';
-import * as C from '../chart.js?v=5c576ab200';
-import * as U from '../ui.js?v=5c576ab200';
-import * as M from '../calm.js?v=5c576ab200';
-import { flags } from './ops.js?v=5c576ab200';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=5c576ab200';
-import { scene, motif } from '../scenes.js?v=5c576ab200';
+import * as F from '../fmt.js?v=c00326536b';
+import * as C from '../chart.js?v=c00326536b';
+import * as U from '../ui.js?v=c00326536b';
+import * as M from '../calm.js?v=c00326536b';
+import { flags } from './ops.js?v=c00326536b';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=c00326536b';
+import { scene, motif } from '../scenes.js?v=c00326536b';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -124,7 +124,7 @@ export function start(ctx) {
     `<section class="cm-card bx-band${wm ? ' has-wm' : ''}"${wm ? ` style="--wm:url('${esc(wm)}')"` : ''}`) : go;
   const connected = Object.keys(s.data.connectors).map(id => s.connector(id)).filter(Boolean);
   const reads = connected.length
-    ? `<p class="cm-reads">Every figure is read from ${connected.slice(0, 4).map(c => `<b>${esc(c.name)}</b>`).join(', ')}${connected.length > 4 ? ` and ${connected.length - 4} more` : ''}. <button class="cm-link" data-act="conns">See every connection</button></p>`
+    ? `<p class="cm-reads">Every figure is read from ${connected.slice(0, 4).map(c => `<b>${esc(c.name)}</b>`).join(', ')}${connected.length > 4 ? ` and ${connected.length - 4} more` : ''}. <button class="cm-link" data-act="go" data-arg="settings">See every connection</button></p>`
     : '';
 
   /* the demo's way back to the other industries (the probe reopens the chooser from here) */
@@ -254,7 +254,7 @@ function marketing(ctx) {
     { label: 'Cheapest channel', value: best ? F.money(best.cpe) : 'n/a', sub: best ? `per student, <b>${esc(best.ch)}</b>` : '' },
   ]);
   const funnel = M.section({
-    title: 'Where families drop off', src: srcNames(cfg, ['hubspot']),
+    title: 'Where families drop off', src: srcNames(cfg, ['hubspot', 'powerschool']),
     note: 'Every family from the first inquiry to a signed enrollment, over the last twelve months.',
     body: funnelHtml,
     aside: M.facts([
@@ -269,7 +269,7 @@ function marketing(ctx) {
   const U1 = (s.industry.unit && s.industry.unit.one) || 'campus', UN = (s.industry.unit && s.industry.unit.many) || 'campuses',
     UK = (s.industry.unit && s.industry.unit.key) || 'Campus';
   const campuses = M.section({
-    title: `Will each ${U1} open full`, src: srcNames(cfg, ['hubspot']),
+    title: `Will each ${U1} open full`, src: srcNames(cfg, ['powerschool']),
     note: `Open seats are seats less returning students. Accepted offers against them is how full each ${U1} will open.`,
     body: U.table({ cols: [{ name: UK, w: '24%' }, { name: 'Seats', n: true }, { name: 'Returning', n: true }, { name: 'Open', n: true },
       { name: 'Accepted', n: true }, { name: 'Filled', n: true }, { name: 'Waitlist', n: true }],
