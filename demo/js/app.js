@@ -7,22 +7,22 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=c00326536b';
-import { Q, loadData } from './query.js?v=c00326536b';
-import * as F from './fmt.js?v=c00326536b';
-import * as C from './chart.js?v=c00326536b';
-import * as U from './ui.js?v=c00326536b';
-import { esc, icon, brandMark } from './icons.js?v=c00326536b';
-import { financePages } from './pages/finance.js?v=c00326536b';
-import { opsPages } from './pages/ops.js?v=c00326536b';
-import { miscPages } from './pages/misc.js?v=c00326536b';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=c00326536b';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=c00326536b';
-import * as Chooser from './chooser.js?v=c00326536b';
-import * as Present from './present.js?v=c00326536b';
-import * as World from './world.js?v=c00326536b';
-import * as Gate from './gate.js?v=c00326536b';
-import * as Site from './site.js?v=c00326536b';
+import { Settings, paletteFrom } from './settings.js?v=5c576ab200';
+import { Q, loadData } from './query.js?v=5c576ab200';
+import * as F from './fmt.js?v=5c576ab200';
+import * as C from './chart.js?v=5c576ab200';
+import * as U from './ui.js?v=5c576ab200';
+import { esc, icon, brandMark } from './icons.js?v=5c576ab200';
+import { financePages } from './pages/finance.js?v=5c576ab200';
+import { opsPages } from './pages/ops.js?v=5c576ab200';
+import { miscPages } from './pages/misc.js?v=5c576ab200';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=5c576ab200';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=5c576ab200';
+import * as Chooser from './chooser.js?v=5c576ab200';
+import * as Present from './present.js?v=5c576ab200';
+import * as World from './world.js?v=5c576ab200';
+import * as Gate from './gate.js?v=5c576ab200';
+import * as Site from './site.js?v=5c576ab200';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -912,6 +912,8 @@ async function onClick(ev) {
   const act = el.dataset.act, arg = el.dataset.arg;
   switch (act) {
     case 'go': closeMenu(); closeSheet(); go(arg); break;
+    /* straight to Settings, Integrations: 'See every connection' used to land on Brand & identity */
+    case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; go('settings'); scrollTo(0, 0); break;
     case 'chooser':
       closeMenu(); closeSheet();
       /* from the console, the front door replaces it rather than sitting on it */

@@ -163,7 +163,7 @@ body.scrolled #bar::before { opacity: 1; }
   display: grid; place-items: center; flex: 0 0 32px;
   width: 32px; height: 32px; border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 11%, var(--paper));
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 :root[data-theme="dark"] .p-tile { background: color-mix(in srgb, var(--accent) 22%, var(--paper)); }
@@ -228,12 +228,12 @@ body.scrolled #bar::before { opacity: 1; }
 .fig-open:focus-visible svg,
 .strip-item.open .fig-open svg { opacity: .65; }
 .strip-item.open .fig-open svg { transform: rotate(180deg); }
-.fig-open:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
+.fig-open:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent-ink, var(--accent)); }
 .fig-open:focus-visible { outline: 2px solid var(--accent-lift); outline-offset: 1px; }
 
 /* While a figure is being previewed it reads as provisional, so nobody mistakes
    the number under the cursor for the one that is saved. */
-.strip-item.previewing .strip-value { color: var(--accent); }
+.strip-item.previewing .strip-value { color: var(--accent-ink, var(--accent)); }
 .strip-item.previewing { box-shadow: var(--lift-up), inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .fig-menu {
