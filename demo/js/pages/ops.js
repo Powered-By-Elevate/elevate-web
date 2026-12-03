@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=7fcc93c6bd';
-import * as C from '../chart.js?v=7fcc93c6bd';
-import * as U from '../ui.js?v=7fcc93c6bd';
-import { esc, icon } from '../icons.js?v=7fcc93c6bd';
-import { motif } from '../scenes.js?v=7fcc93c6bd';
-import * as M from '../calm.js?v=7fcc93c6bd';
+import * as F from '../fmt.js?v=93d108965a';
+import * as C from '../chart.js?v=93d108965a';
+import * as U from '../ui.js?v=93d108965a';
+import { esc, icon } from '../icons.js?v=93d108965a';
+import { motif } from '../scenes.js?v=93d108965a';
+import * as M from '../calm.js?v=93d108965a';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -245,28 +245,20 @@ export function home(ctx) {
       ? `<b>${esc(flagged[0].name)}</b> is the one to look at: ${endSentence(flagged[0].why)}${flagged.length > 1 ? ` ${flagged.length - 1} other${flagged.length > 2 ? 's are' : ' is'} flagged.` : ''}`
       : `Every ${esc(ind.unit.one)} is inside its band.` }) +
     M.figures(headFigs(q, s, ind)) + `<div class="cm-ops-grid">` +
-    panel({
+    /* The bright look draws the book as tiles. The others drew it as one bar cut into a
+       sliver per unit, which nobody could read past five units, so its three facts moved
+       into the list's own heading (2026-12-03). */
+    (s.data.brand.look !== 'bright' ? '' : panel({
       col: 12, title: `The whole book`,
-      note: `Every ${esc(ind.unit.one)} on one scale. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
-        port.mark ? `, the tick is ${esc((port.markLabel || '').toLowerCase())}` : ''}${
-        port.barNote ? `, ${esc(port.barNote)}` : ''}.`,
-      aside: M.facts([
-        { k: port.sizeLabel ? port.sizeLabel.charAt(0).toUpperCase() + port.sizeLabel.slice(1) : 'Total', v: fmtSize(total), hl: true,
-          sub: `across ${book.length} ${esc(ind.unit.many)}` },
-        { k: (port.barLabel || 'Progress'), v: `${pctDone}%`, sub: 'weighted by size' },
-        { k: 'Flagged', v: String(flagged.length), sub: flagged.length ? 'outside their band' : 'everything in band' },
-      ]),
-      body: s.data.brand.look === 'bright' ? bookTiles(book, ind, port, fmtSize, q) : `<div class="book-top">
-          <div class="book-bar" role="img" aria-label="${Math.round(done / (total || 1) * 100)}% of the book">
-            ${book.map(x => `<span style="flex:${Math.max(x.size, total * 0.004)} 0 0"
-              class="${x.flag ? 'bad' : ''}" title="${esc(x.r.short || x.r.name)}: ${fmtSize(x.size)}">
-              <i style="width:${Math.round((x.fill || 0) * 100)}%"></i></span>`).join('')}
-          </div>
-        </div>`,
-    }) +
+      note: `Every ${esc(ind.unit.one)} at a glance.`,
+      body: bookTiles(book, ind, port, fmtSize, q),
+    })) +
     panel({
       col: 12, title: `Every ${esc(ind.unit.one)}`,
-      note: `Largest first. Open any row for its arithmetic.`,
+      note: `${book.length} ${esc(ind.unit.many)} \u00b7 ${esc(port.sizeLabel || 'Total')} ${fmtSize(total)} \u00b7 ${
+        esc(port.barLabel || 'Progress')} ${pctDone}% by size. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
+        port.mark ? `, the tick is ${esc((port.markLabel || '').toLowerCase())}` : ''}${
+        port.barNote ? `, ${esc(port.barNote)}` : ''}. Open any row for its arithmetic.`,
       body: `<div class="pf">${live.map(pfRow).join('')}</div>`,
       fold: more.length || settled.length ? `<div class="pf">${more.concat(settled).map(pfRow).join('')}</div>` : '',
       foldLabel: more.length ? `${more.length + settled.length} more${settled.length ? `, ${settled.length} of them finished` : ''}` : `${settled.length} finished and in band`,
@@ -1549,15 +1541,7 @@ export function grid(ctx) {
       });
       const many = movers.length > TOP;
       return panel({
-        col: 7, title: many ? `The ${TOP} that moved most, on one scale` : `Each ${esc(ind.unit.one)} on one scale`,
-        note: 'Every chart shares an axis, so the shapes can be compared rather than only read.',
-        body: C.multiples({
-          rows: rows.filter(r => !many || named.has(r.name)).map(r => ({ ...r, note: '' })),
-          fmt: g.fmt, labels: months.map(mN),
-        }),
-      }) +
-      panel({
-        col: 5, title: 'What moved',
+        col: 12, title: 'What moved',
         note: `From ${esc(F.monthName(months[0], true))} to ${esc(F.monthName(months[months.length - 1], true))}${many ? `, the ${TOP} largest moves` : ''}.`,
         body: moveTable(many ? big.slice(0, TOP) : movers.slice().reverse()),
         fold: many ? moveTable(movers.slice().reverse()) : '',
@@ -1689,9 +1673,7 @@ export function watch(ctx) {
     panel({
       col: 12, title: 'The rules',
       note: `What each ${esc(ind.unit.one)} is tested against. These are the build\u2019s thresholds, and a company sets its own at deployment.`,
-      body: '',
-      fold: `<ol class="steps">${(RULES[ind.id] || []).map(r => `<li>${esc(r.replace('A campus', 'A ' + unitWords(ind).one))}</li>`).join('')}</ol>`,
-      foldLabel: 'Show the rules',
+      body: `<ol class="steps">${(RULES[ind.id] || []).map(r => `<li>${esc(r.replace('A campus', 'A ' + unitWords(ind).one))}</li>`).join('')}</ol>`,
     }) + `</div>`;
 }
 
