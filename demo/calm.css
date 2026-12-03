@@ -335,7 +335,6 @@
 .cm-card .pf-row:hover { border-color: var(--accent); background: color-mix(in srgb, var(--tint) 35%, var(--paper)); }
 .cm-card .pf-row:hover::after { background: var(--accent); color: var(--paper); border-color: var(--accent); }
 .cm-card .pf-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cm-card .book-top { padding: 4px 0; }
 
 /* the task list: each line a tile, its actions as bordered buttons */
 .cm-card .tasks { display: grid; gap: 8px; }

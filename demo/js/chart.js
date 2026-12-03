@@ -7,11 +7,27 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=7fcc93c6bd';
-import { mix } from './color.js?v=7fcc93c6bd';
+import { esc, hash } from './icons.js?v=93d108965a';
+import { mix } from './color.js?v=93d108965a';
 
-const W = 720;
+/* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
+   drawn it again at the width its panel gave it, which is what keeps text one size.
+
+   It was a constant, and every chart was stretched from 720 to its panel: measured on
+   the construction pages 2026-12-03, the same 11px label read 6px in a third-width
+   panel and 28px on a full-width grid. */
+let W = 720;
+const FLOOR = 320, CEIL = 1400;   // ponytail: under 320 a chart still shrinks to fit, as all did before
 let uid = 0;
+
+/* A page is a string before it is a layout, so a chart cannot know its width when it
+   is first drawn. It is drawn at 720 and remembered here, and wire() draws it again. */
+const drawn = new Map();
+const fitted = fn => opts => {
+  const id = 'f' + (++uid);
+  drawn.set(id, [fn, opts]);
+  return fn(opts).replace('<svg class="chart"', `<svg data-fit="${id}" class="chart"`);
+};
 
 export function seriesColour(i) {
   const css = getComputedStyle(document.documentElement);
@@ -274,7 +290,7 @@ export function niceScale(lo, hi, count = 4, room = null, fmt = null) {
 
 /* ------------------------------------------------------------------- line */
 
-export function line(opts) {
+function line(opts) {
   const {
     series = [], labels = [], height = 230, fmt = v => v, area = true,
     zeroBase = true, legend = true, markers = [],
@@ -360,11 +376,14 @@ export function line(opts) {
     svg += `<text x="${x(i).toFixed(1)}" y="${height - 7}" text-anchor="middle">${esc(l)}</text>`;
   });
 
+  /* The rule's caption is drawn after the series and wears a halo, because on a narrow
+     chart the line runs straight through it. */
+  let ruleCap = '';
   if (Number.isFinite(rule) && rule >= lo && rule <= hi) {
     const ry = y(rule);
     svg += `<line class="sc-rule" x1="${padL}" x2="${W - padR}"
       y1="${ry.toFixed(1)}" y2="${ry.toFixed(1)}"/>`;
-    svg += `<text class="sc-rule-t" x="${W - padR - 4}" y="${(ry - 6).toFixed(1)}"
+    ruleCap = `<text class="sc-rule-t" x="${W - padR - 4}" y="${(ry - 6).toFixed(1)}"
       text-anchor="end">${esc(ruleLabel || fmt(rule))}</text>`;
   }
 
@@ -399,6 +418,7 @@ export function line(opts) {
     });
   });
 
+  svg += ruleCap;
   svg += `<g class="cursor" style="display:none"><line class="hover-line" y1="${padT}" y2="${padT + ih}"/></g>`;
   svg += `<rect x="${padL}" y="${padT}" width="${iw}" height="${ih}" fill="transparent" class="hit"/>`;
   svg += `</svg>`;
@@ -414,7 +434,7 @@ function legendOf(series) {
 
 /* ------------------------------------------------------------------- bars */
 
-export function bars(opts) {
+function bars(opts) {
   const {
     values = [], labels = [], height = 220, fmt = v => v, color = null,
     target = null, overlay = null, overlayName = 'Budget', name = 'Actual',
@@ -521,7 +541,7 @@ export function bars(opts) {
 
 /* ------------------------------------------------------------ stacked bars */
 
-export function stack(opts) {
+function stack(opts) {
   const { rows = [], keys = [], labels = [], height = 240, fmt = v => v, names = {} } = opts;
   if (!rows.length) return `<div class="empty">Nothing to draw yet.</div>`;
   const padL = 56, padR = 14, padT = 14, padB = 26;
@@ -621,7 +641,7 @@ export function donutLegend(parts, fmt = v => v) {
 
 /* -------------------------------------------------------------- waterfall */
 
-export function waterfall(opts) {
+function waterfall(opts) {
   const { items = [], height = 250, fmt = v => v } = opts;
   if (!items.length) return `<div class="empty">Nothing to draw yet.</div>`;
   const padL = 56, padR = 14, padT = 18, padB = 44;
@@ -889,7 +909,7 @@ export function spark(values, { width = 62, height = 20, color = null } = {}) {
 
 /* ---------------------------------------------------------------- scatter */
 
-export function scatter(opts) {
+function scatter(opts) {
   const { points = [], height = 260, xFmt = v => v, yFmt = v => v, xLabel = '', yLabel = '',
     /* `rule` draws a reference line across the plot: the house margin, a
        target, a break-even. Without it a reader has to hold the comparison
@@ -1203,7 +1223,40 @@ function indexHTML(data, i) {
       </div>`).join('')}</div>`;
 }
 
+/* Draw a chart again at the width the page gave it. */
+function refit(svg) {
+  const job = drawn.get(svg.dataset.fit);
+  const w = Math.round(svg.getBoundingClientRect().width);
+  if (!job || w < 40) return svg;                       // not on screen yet: the observer comes back
+  const want = Math.max(FLOOR, Math.min(CEIL, w));
+  if (Math.abs(want - Number(svg.dataset.w || 720)) < 24) return svg;
+  const box = document.createElement('template');
+  W = want;
+  try { box.innerHTML = job[0](job[1]); } finally { W = 720; }
+  const fresh = box.content.querySelector('svg.chart');
+  if (!fresh) return svg;
+  fresh.dataset.fit = svg.dataset.fit;
+  fresh.dataset.w = want;
+  svg.replaceWith(fresh);
+  return fresh;
+}
+
+/* A chart in a folded panel or a hidden tab has no width until it is opened, and a
+   window can be resized, so each one is watched as well as fitted once. */
+const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+  for (const e of entries) {
+    if (!e.target.isConnected) { watch.unobserve(e.target); continue; }
+    const fresh = refit(e.target);
+    if (fresh !== e.target) { watch.unobserve(e.target); watch.observe(fresh); liftTitles(fresh.parentElement); }
+  }
+});
+
 export function wire(root) {
+  for (const id of drawn.keys()) if (!document.querySelector(`svg[data-fit="${id}"]`)) drawn.delete(id);
+  for (const svg of root.querySelectorAll('svg[data-fit]')) {
+    const fresh = refit(svg);
+    if (watch) watch.observe(fresh);
+  }
   liftTitles(root);
   if (root.dataset.hoverWired) return;
   root.dataset.hoverWired = '1';
@@ -1263,7 +1316,7 @@ function clearCursor(root) {
 
 /* rows x months, one cell per reading. The shape a person scans for "which
    one, and since when", which no line chart with twenty series can answer. */
-export function heatmap(opts) {
+function heatmap(opts) {
   const {
     rows = [], cols = [], fmt = v => v, height = null,
     label = '', good = 'high', rowWidth = 150,
@@ -1275,15 +1328,18 @@ export function heatmap(opts) {
   const lo = Math.min(...all), hi = Math.max(...all);
   const span = hi - lo || 1;
 
+  /* A square is 28 tall and as wide as the panel allows, never under 18, so twelve
+     months fill a full-width panel instead of being blown up to twice their size. */
   const cell = 28, gap = 3;
-  const w = rowWidth + cols.length * (cell + gap) + 10;
+  const cw = Math.max(18, (W - rowWidth - 10) / cols.length - gap);
+  const w = Math.round(rowWidth + cols.length * (cw + gap) + 10);
   const h = (height || (rows.length * (cell + gap) + 34));
   const step = Math.max(1, Math.ceil(cols.length / 12));
 
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" style="width:100%;height:auto" role="img">`;
   cols.forEach((c, i) => {
     if (i % step && i !== cols.length - 1) return;
-    svg += `<text x="${rowWidth + i * (cell + gap) + cell / 2}" y="20" text-anchor="middle"
+    svg += `<text x="${rowWidth + i * (cw + gap) + cw / 2}" y="20" text-anchor="middle"
       style="font-size:10px">${esc(c)}</text>`;
   });
   rows.forEach((r, ri) => {
@@ -1291,15 +1347,15 @@ export function heatmap(opts) {
     svg += `<text x="${rowWidth - 10}" y="${y + cell * 0.68}" text-anchor="end"
       style="font-size:11.5px">${esc(trim(r.name, 22))}</text>`;
     r.values.forEach((v, ci) => {
-      const x = rowWidth + ci * (cell + gap);
+      const x = rowWidth + ci * (cw + gap);
       if (!Number.isFinite(v)) {
-        svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3"
+        svg += `<rect x="${x}" y="${y}" width="${cw}" height="${cell}" rx="3"
           fill="var(--rule-soft)" opacity=".5"/>`;
         return;
       }
       const t = (v - lo) / span;                      /* 0 worst .. 1 best */
       const score = good === 'high' ? t : 1 - t;
-      svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3"
+      svg += `<rect x="${x}" y="${y}" width="${cw}" height="${cell}" rx="3"
         fill="var(--accent)" opacity="${band(score)}"><title>${esc(r.name)} · ${esc(cols[ci])}: ${esc(fmt(v))}</title></rect>`;
     });
   });
@@ -1537,13 +1593,13 @@ export function dial(opts) {
 
 /* Two periods, one line per item. A reader follows the line rather than
    comparing two bars that sit apart, which is what a year-on-year read is. */
-export function slope(opts) {
+function slope(opts) {
   const { rows = [], fmt = v => v, from = 'Then', to = 'Now', height = 320 } = opts;
   if (!rows.length) return `<div class="empty">Nothing to draw yet.</div>`;
   const all = rows.flatMap(r => [r.from, r.to]).filter(Number.isFinite);
   const lo = Math.min(...all, 0), hi = Math.max(...all);
   const span = (hi - lo) || 1;
-  const W = 720, padT = 34, padB = 26, padL = 150, padR = 150;
+  const padT = 34, padB = 26, padL = 150, padR = 150;
   const ih = height - padT - padB;
   const y = v => padT + ih - (v - lo) / span * ih;
   const x0 = padL, x1 = W - padR;
@@ -1656,3 +1712,9 @@ export function churn({ labels = [], up = [], down = [], height = 54 }) {
     role="img" aria-label="People who joined and left each month">
     ${bars}<line x1="${padL}" x2="${W - padR}" y1="${mid}" y2="${mid}" class="ch-axis"/></svg>`;
 }
+
+/* The charts a page draws in a panel, each drawn again by wire() at its real width. */
+const lineFit = fitted(line), barsFit = fitted(bars), stackFit = fitted(stack), waterfallFit = fitted(waterfall),
+  scatterFit = fitted(scatter), heatmapFit = fitted(heatmap), slopeFit = fitted(slope);
+export { lineFit as line, barsFit as bars, stackFit as stack, waterfallFit as waterfall,
+  scatterFit as scatter, heatmapFit as heatmap, slopeFit as slope };
