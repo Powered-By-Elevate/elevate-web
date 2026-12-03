@@ -22,6 +22,16 @@
 :root[data-look="bright"] .rail-head.is-wide { display: grid; gap: 8px; padding: 22px 20px 16px; }
 :root[data-look="bright"] .rail-logo { display: block; width: 100%; max-height: 64px; object-fit: contain; object-position: left center; }
 :root[data-look="bright"][data-theme="dark"] .rail-logo { background: #fff; border-radius: 8px; padding: 8px 10px; }
+/* A client whose only wordmark is the white one: the rail head takes the brand colour,
+   the way such a client's own site header does, in both themes (brand `logoWideOn: "accent"`). */
+/* The wordmark stands alone, centred on the toolbar's own line (the pills sit 16 to 48px down,
+   so a 64px band puts both on one centre). The product name used to hang under it as a
+   second, much smaller line, which read as a leftover: it stays for a screen reader only. */
+:root[data-look="bright"] .rail-head.is-wide.on-accent { background: var(--accent); border-bottom-color: transparent;
+  display: flex; align-items: center; height: 64px; padding: 0 18px; box-sizing: border-box; }
+:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-logo { background: none; border-radius: 0; padding: 0; max-height: 30px; }
+:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-sub { position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-look="bright"]:not([data-theme="dark"]) .place { color: var(--ink-soft); }
 :root[data-look="bright"]:not([data-theme="dark"]) .place:hover { background: var(--tint); color: var(--ink); }
 :root[data-look="bright"]:not([data-theme="dark"]) .place[aria-current="true"] { background: var(--tint); color: var(--accent-ink, var(--accent)); }
@@ -78,6 +88,12 @@
 
 @media (max-width: 760px) {
   :root[data-look="bright"] .bx-hero { padding: 48px 20px 80px; }
+  /* A longer company name set beside the mark ran off the hero's right edge on
+     a phone: the titles took their widest word as their width. The mark sits above them here,
+     and the titles are held to the hero's own width. */
+  :root[data-look="bright"] .bx-hero .cm-head { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look="bright"] .bx-hero .cm-titles { grid-template-columns: minmax(0, 1fr); }
+  :root[data-look="bright"] .bx-hero .cm-h1 { font-size: clamp(26px, 8vw, 40px); overflow-wrap: anywhere; }
   :root[data-look="bright"] .cm-strip.bx-over { margin: -56px 10px 0; }
 }
 @media print {
@@ -120,6 +136,10 @@
   border-color: transparent; background: none; padding: 2px 6px 2px 0; margin: 0;
   font: 600 10.5px/1.2 var(--font-body); letter-spacing: .11em; color: var(--ink-soft);
 }
+/* A two-word label (Capital investment) lost its end to an ellipsis beside the icon tile on
+   a figure card. It takes a second line instead, as it already does on a phone. */
+:root[data-look="bright"] .cm-strip.bx-over .fig-open { white-space: normal; text-align: left; }
+:root[data-look="bright"] .cm-strip.bx-over .fig-open span { overflow: visible; text-overflow: clip; }
 :root[data-look="bright"] .cm-strip .fig-open:hover { color: var(--accent-ink, var(--accent)); border-color: transparent; }
 :root[data-look="bright"] .cm-strip .fig-open::before {
   content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--accent-lift); flex: none;

@@ -8,13 +8,19 @@ export function setMoneyLevel(level) { state.money = level || 'full'; }
 
 const HIDDEN = '—';   /* em dash, the only one in the product: it means withheld */
 
+/* A source system can send text where a figure belongs. Text that is a number is read as
+   one, and anything else is NaN, so it is withheld instead of being drawn as markup. */
+const n = v => (typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN));
+
 export function money(v, opts = {}) {
   if (state.money === 'none' && !opts.force) return HIDDEN;
   return usd(v, opts);
 }
 
 export function usd(v, { dp = 0, sign = false, compact = true } = {}) {
-  if (v === null || v === undefined || Number.isNaN(v)) return HIDDEN;
+  if (v === null || v === undefined) return HIDDEN;
+  v = n(v);
+  if (!Number.isFinite(v)) return HIDDEN;
   const neg = v < 0;
   const a = Math.abs(v);
   let body;
@@ -28,22 +34,29 @@ export function usd(v, { dp = 0, sign = false, compact = true } = {}) {
 
 export function exact(v, dp = 0) {
   if (state.money === 'none') return HIDDEN;
-  if (v === null || v === undefined || Number.isNaN(v)) return HIDDEN;
+  if (v === null || v === undefined) return HIDDEN;
+  v = n(v);
+  if (!Number.isFinite(v)) return HIDDEN;
   return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US',
     { minimumFractionDigits: dp, maximumFractionDigits: dp });
 }
 
 export function num(v, dp = 0) {
-  if (v === null || v === undefined || Number.isNaN(v)) return HIDDEN;
+  if (v === null || v === undefined) return HIDDEN;
+  v = n(v);
+  if (!Number.isFinite(v)) return HIDDEN;
   return v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 }
 
 export function pct(v, dp = 1, sign = false) {
-  if (v === null || v === undefined || Number.isNaN(v) || !Number.isFinite(v)) return HIDDEN;
+  if (v === null || v === undefined) return HIDDEN;
+  v = n(v);
+  if (!Number.isFinite(v)) return HIDDEN;
   return (sign && v > 0 ? '+' : '') + v.toFixed(dp) + '%';
 }
 
 export function ratio(v, dp = 2) {
+  v = n(v);
   if (!Number.isFinite(v)) return HIDDEN;
   return v.toFixed(dp) + '×';
 }

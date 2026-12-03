@@ -1,4 +1,4 @@
-import { esc } from './fmt.js?v=5c576ab200';
+import { esc } from './fmt.js?v=f9b9460d97';
 
 /* esc lives in fmt.js. It is re-exported here because every drawing module
    needs both, and one import line per file is one fewer thing to get wrong. */
@@ -80,17 +80,18 @@ const SHAPES = {
 /* A monogram mark in the brand's own color. Replaced by an uploaded lockup. */
 export function brandMark(brand, size = 34) {
   const shape = SHAPES[brand.shape] || SHAPES.square;
-  const a = brand.palette.accent;
-  const b = brand.palette.accentDeep;
+  const colour = v => (/^#[0-9a-fA-F]{3,8}$/.test(v) ? v : '#176599');
+  const a = colour(brand.palette.accent);
+  const b = colour(brand.palette.accentDeep);
   const id = 'g' + Math.abs(hash(brand.name)).toString(36) + (markSeq++).toString(36);
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${brand.name}">
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${esc(brand.name)}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/>
     </linearGradient></defs>
     <path d="${shape}" fill="url(#${id})"/>
     <text x="12" y="12" text-anchor="middle" dominant-baseline="central"
       font-family="system-ui, sans-serif" font-size="9.4" font-weight="700" fill="#fff"
-      letter-spacing="-.4">${brand.mono}</text>
+      letter-spacing="-.4">${esc(brand.mono)}</text>
   </svg>`;
 }
 

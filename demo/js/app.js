@@ -7,22 +7,22 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=5c576ab200';
-import { Q, loadData } from './query.js?v=5c576ab200';
-import * as F from './fmt.js?v=5c576ab200';
-import * as C from './chart.js?v=5c576ab200';
-import * as U from './ui.js?v=5c576ab200';
-import { esc, icon, brandMark } from './icons.js?v=5c576ab200';
-import { financePages } from './pages/finance.js?v=5c576ab200';
-import { opsPages } from './pages/ops.js?v=5c576ab200';
-import { miscPages } from './pages/misc.js?v=5c576ab200';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=5c576ab200';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=5c576ab200';
-import * as Chooser from './chooser.js?v=5c576ab200';
-import * as Present from './present.js?v=5c576ab200';
-import * as World from './world.js?v=5c576ab200';
-import * as Gate from './gate.js?v=5c576ab200';
-import * as Site from './site.js?v=5c576ab200';
+import { Settings, paletteFrom } from './settings.js?v=f9b9460d97';
+import { Q, loadData } from './query.js?v=f9b9460d97';
+import * as F from './fmt.js?v=f9b9460d97';
+import * as C from './chart.js?v=f9b9460d97';
+import * as U from './ui.js?v=f9b9460d97';
+import { esc, icon, brandMark } from './icons.js?v=f9b9460d97';
+import { financePages } from './pages/finance.js?v=f9b9460d97';
+import { opsPages } from './pages/ops.js?v=f9b9460d97';
+import { miscPages } from './pages/misc.js?v=f9b9460d97';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=f9b9460d97';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=f9b9460d97';
+import * as Chooser from './chooser.js?v=f9b9460d97';
+import * as Present from './present.js?v=f9b9460d97';
+import * as World from './world.js?v=f9b9460d97';
+import * as Gate from './gate.js?v=f9b9460d97';
+import * as Site from './site.js?v=f9b9460d97';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -54,6 +54,7 @@ async function boot() {
       })));
 
   app.cfg = { product, brands, industries, connectors, roles };
+  fit();
   /* read before Settings.load() consumes it: a returning viewer keeps their
      demo, a first-time one is shown the front door */
   let firstVisit = true;
@@ -70,8 +71,11 @@ async function boot() {
     firstVisit = false;
     document.body.classList.add('embedded');
     addEventListener('message', ev => {
+      /* only this site and the Elevate website may steer a framed copy (site.js) */
+      if (ev.origin !== location.origin && !Site.FRAMERS.includes(ev.origin)) return;
       const m = ev.data;
-      if (m && m.type === 'bi-show') showFramed(m.industry, m.page);
+      const id = v => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
+      if (m && m.type === 'bi-show' && id(m.industry) && (m.page === undefined || id(m.page))) showFramed(m.industry, m.page);
     });
   }
   await useIndustry(app.s.data.industry, true);
@@ -83,6 +87,7 @@ async function boot() {
      turns into a stutter. */
   let balanceFrame = 0;
   addEventListener('resize', () => {
+    fit();
     if (balanceFrame) return;
     balanceFrame = requestAnimationFrame(() => { balanceFrame = 0; balanceRows(); });
   }, { passive: true });
@@ -114,11 +119,44 @@ async function boot() {
 
   const gate = readHash();
   render();
+  await reveal();
   window.__hub = api();
   /* A sign-in or console link opens on that screen and never on the front
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
+}
+
+/* The first thing anyone sees is the finished skin. index.html holds the shell hidden
+   (`data-boot`) while the configuration loads and the brand is applied; this lets go
+   once the brand's own typeface has arrived too, so the page does not open in the
+   fallback face and then change. A slow or blocked font host costs at most 1.2s. */
+async function reveal() {
+  const type = app.s.data.brand.type || {};
+  const faces = [type.display, type.body].map(f => (f || '').split(',')[0].replace(/["']/g, '').trim()).filter(Boolean);
+  const fontsIn = (async () => {
+    const link = document.getElementById('brand-fonts');
+    if (link && !link.sheet) {
+      await new Promise(done => {
+        link.addEventListener('load', done, { once: true });
+        link.addEventListener('error', done, { once: true });
+      });
+    }
+    if (document.fonts && document.fonts.load) {
+      await Promise.all([...new Set(faces)].flatMap(f => [document.fonts.load(`400 1em "${f}"`), document.fonts.load(`600 1em "${f}"`)]));
+    }
+  })().catch(() => {});
+  await Promise.race([fontsIn, new Promise(done => setTimeout(done, 1200))]);
+  document.documentElement.removeAttribute('data-boot');
+}
+
+/* How much larger the Hub draws on a window wider than its design (hub.css, fit). The
+   square root shares the extra width between a larger Hub and a wider column, so a
+   big monitor is used without anything on it being stretched or blown up. */
+function fit() {
+  const w = window.innerWidth;
+  const s = w <= 1456 ? 1 : Math.min(1.4, Math.sqrt(w / 1456));
+  document.documentElement.style.setProperty('--fit', s.toFixed(3));
 }
 
 async function useIndustry(id, first = false) {
@@ -150,6 +188,8 @@ function demoPage() {
 /* Framed (site.js EMBED): the owner of the frame picks the industry and the
    page with a message, so switching never reloads the frame. */
 async function showFramed(industry, page) {
+  /* a company this build does not hold is not looked for, whoever asked */
+  if (industry && !app.cfg.industries.industries.some(i => i.id === industry)) industry = null;
   if (industry && industry !== app.s.data.industry) { app.s.useIndustry(industry); await useIndustry(industry); }
   const ids = app.s.pages().map(p => p.id);
   go(ids.includes(page) ? page : 'home');
@@ -165,6 +205,8 @@ function readHash() {
   if (!h) return null;
   const [page, arg] = h.split('/');
   if (page === 'console' && Site.PUBLIC) { history.replaceState(null, '', '#/choose'); return { kind: 'choose' }; }
+  /* a client's build of one view has no sign-in of its own: the host signed the person in */
+  if ((page === 'signin' || page === 'console') && app.cfg.product.tenant && app.cfg.product.tenant.level) return null;
   if (page === 'signin' || page === 'console') {
     return { kind: page, arg: arg ? decodeURIComponent(arg) : null };
   }
@@ -421,7 +463,7 @@ function rail(pages) {
     ? app.cfg.product.pages[app.page].module
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
   const wide = s.data.brand.look === 'bright' && s.data.brand.logoWide;
-  return `${wide ? `<div class="rail-head is-wide"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
+  return `${wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
       alt="${esc(s.data.company)}"><div class="rail-sub">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
       <span class="rail-mark">${s.data.brand.logo
       ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 34)}</span>
@@ -441,9 +483,9 @@ function rail(pages) {
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role))} · ${esc(Gate.moneyWord(s.role))}
-      <button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
+      ${s.tenant && s.tenant.level ? '' : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
-        ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>
+        ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
     </div>`;
 }
 
@@ -489,7 +531,11 @@ function openUnit() {
 
 function bar() {
   const s = app.s, q = app.q;
-  const ents = [{ id: '*', name: allLabel(q) }, ...q.entities];
+  /* One company has nothing to choose between. It used to open on "The whole company"
+     with the company itself as a second choice, and a level scoped to one company could
+     pick the company and then never get back. It is named, and it is not a menu. */
+  const one = q.entities.length === 1;
+  const ents = one ? q.entities : [{ id: '*', name: allLabel(q) }, ...q.entities];
   const ent = ents.find(e => e.id === (s.data.entity || '*')) || ents[0];
   const moves = q.basisMoves(app.page);
 
@@ -497,10 +543,13 @@ function bar() {
   return `<button class="btn ghost sm menu-toggle" data-act="rail-toggle">${icon('menu', 18)}</button>
     ${who && who.kind === 'staff' ? `<button class="pill pill-back" data-act="console"
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
-    <button class="pill" data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
+    ${one ? `<span class="pill pill-still">
+      <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
+      <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>
+    </span>` : `<button class="pill" data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>${caret()}
-    </button>
+    </button>`}
     <button class="pill" data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
       ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">tentative</span>` : ''}
@@ -552,9 +601,11 @@ function caret() {
    Wrapped because a private window throws on localStorage rather than
    returning null, and a page that cannot read a convenience must still draw. */
 const TASK_KEY = 'hub.tasks.v1';
+/* several builds share one host, so the key carries this build's own store name */
+const taskKey = () => `${TASK_KEY}.${app.s ? app.s.key : ''}`;
 function taskState() {
   if (app.tasks) return app.tasks;
-  try { app.tasks = JSON.parse(localStorage.getItem(TASK_KEY) || '{}') || {}; }
+  try { app.tasks = JSON.parse(localStorage.getItem(taskKey()) || '{}') || {}; }
   catch { app.tasks = {}; }
   return app.tasks;
 }
@@ -729,17 +780,24 @@ function balanceRows() {
    SCROLLS inside itself rather than growing. So the height is set from the
    space actually available, never from the number of rows. */
 function place(el, anchor) {
+  /* A menu hangs off the body, outside the scaled shell, so on a wide window it is
+     drawn at the Hub's own scale (hub.css, fit) or it would open smaller than the
+     control it belongs to. `scale` leaves top and left in window pixels, which is what
+     the anchor's box is measured in; only the menu's own size is multiplied. */
+  const z = parseFloat(getComputedStyle(document.body).getPropertyValue('--fit')) || 1;
+  el.style.transformOrigin = 'left top';
+  el.style.scale = z === 1 ? '' : String(z);
   const box = anchor.getBoundingClientRect();
   const gap = 6, edge = 10;
   const below = window.innerHeight - box.bottom - gap - edge;
   const above = box.top - gap - edge;
-  const down = below >= Math.min(el.scrollHeight, 260) || below >= above;
+  const down = below >= Math.min(el.scrollHeight, 260) * z || below >= above;
   const room = Math.max(140, Math.floor(down ? below : above));
-  el.style.maxHeight = `${Math.min(room, 440)}px`;
+  el.style.maxHeight = `${Math.min(room / z, 440)}px`;
   el.style.top = down ? `${Math.round(box.bottom + gap)}px`
-    : `${Math.round(box.top - gap - Math.min(el.offsetHeight, room))}px`;
+    : `${Math.round(box.top - gap - Math.min(el.offsetHeight * z, room))}px`;
   el.style.left = `${Math.round(Math.max(edge,
-    Math.min(box.left, window.innerWidth - el.offsetWidth - edge)))}px`;
+    Math.min(box.left, window.innerWidth - el.offsetWidth * z - edge)))}px`;
 }
 
 function openMenu(kind, anchor) {
@@ -926,7 +984,7 @@ async function onClick(ev) {
     case 'ms-signin': openGate('signin', app.s.data.industry, true); break;
     case 'signin-as': {
       const p = Gate.people(app.cfg, app.s.data.roles, app.s.industry)[Number(arg)];
-      if (p) await enterAs(null, p.role, { kind: 'person', name: p.name, title: p.title }, p.lands);
+      if (p) await enterAs(null, p.role, { kind: 'person', name: p.name, title: p.title, named: p.named }, p.lands);
       break;
     }
     case 'staff-enter': {
@@ -980,7 +1038,7 @@ async function onClick(ev) {
       const key = `${id}:${tag}`;
       const next = { ...taskState() };
       if (next[key] === what) delete next[key]; else next[key] = what;
-      try { localStorage.setItem(TASK_KEY, JSON.stringify(next)); } catch { /* private window */ }
+      try { localStorage.setItem(taskKey(), JSON.stringify(next)); } catch { /* private window */ }
       app.tasks = next;
       render();
       break;
@@ -1188,7 +1246,9 @@ function download(name, text, type = 'text/plain') {
 
 function csv(rows) {
   return rows.map(r => r.map(c => {
-    const v = c === null || c === undefined ? '' : String(c);
+    let v = c === null || c === undefined ? '' : String(c);
+    /* a name from a source system that begins like a formula is text, and is made to stay text */
+    if (typeof c !== 'number' && /^[=+\-@\t\r]/.test(v) && !/^-?\d[\d,.]*%?$/.test(v)) v = "'" + v;
     return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
   }).join(',')).join('\n');
 }

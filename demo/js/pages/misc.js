@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=5c576ab200';
-import * as C from '../chart.js?v=5c576ab200';
-import * as U from '../ui.js?v=5c576ab200';
-import * as M from '../calm.js?v=5c576ab200';
-import { flags } from './ops.js?v=5c576ab200';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=5c576ab200';
-import { scene, motif } from '../scenes.js?v=5c576ab200';
+import * as F from '../fmt.js?v=f9b9460d97';
+import * as C from '../chart.js?v=f9b9460d97';
+import * as U from '../ui.js?v=f9b9460d97';
+import * as M from '../calm.js?v=f9b9460d97';
+import { flags } from './ops.js?v=f9b9460d97';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=f9b9460d97';
+import { scene, motif } from '../scenes.js?v=f9b9460d97';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -68,7 +68,9 @@ export function start(ctx) {
 
   const head = M.head({
     mark: s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 46),
-    eyebrow: `${greeting()} · ${role.name} view`,
+    eyebrow: s.data.session && s.data.session.named
+      ? `${greeting()}, ${s.data.session.name.split(' ')[0]} · ${s.data.session.title}`
+      : `${greeting()} · ${role.name} view`,
     title: s.data.company,
     line: esc((ind.headline.says || '{v}').replace('{v}', U.display(q.kpi(ind.headline.metric)))) + '.',
     stamp: `Books as of ${month}<br>${status}`,
@@ -184,7 +186,7 @@ function tourismFlags(q) {
     why: `<b>${F.exact(cpm[0].v, 2)}</b> per thousand impressions against <b>${F.exact(mean, 2)}</b> across channels`, value: cpm[0].v * 100 });
   const stale = (q.data.pipeline.rows || []).filter(r => r.age > 120 && r.weight < 1).sort((a, b) => b.value - a.value)[0];
   if (stale) out.push({ id: 'pipe', go: 'pipeline-home', name: stale.name, tag: 'Stalled lead', kind: 'bad',
-    why: `<b>${F.money(stale.value)}</b> of group business at ${esc(stale.stage.toLowerCase())} for <b>${stale.age}</b> days`, value: stale.value });
+    why: `<b>${F.money(stale.value)}</b> of group business at ${esc(stale.stage.toLowerCase())} for <b>${F.num(stale.age)}</b> days`, value: stale.value });
   return out;
 }
 
@@ -377,7 +379,7 @@ export function pipeline(ctx) {
       return `<div class="fun-row">
         <span class="fun-name">${esc(st.name)}<i>${Math.round(st.weight * 100)}% weight</i></span>
         <span class="fun-track"><i style="width:${Math.max(2, st.value / widest * 100).toFixed(1)}%"></i></span>
-        <span class="fun-val">${F.money(st.value)}<i>${st.n} open${st.stuck ? ` · ${st.stuck} stalled` : ''}</i></span>
+        <span class="fun-val">${F.money(st.value)}<i>${F.num(st.n)} open${st.stuck ? ` · ${F.num(st.stuck)} stalled` : ''}</i></span>
         <span class="fun-drop">${drop === null ? '<i class="muted">entry</i>'
           : `<i class="${drop > 55 ? 'down' : ''}">${drop > 0 ? '−' : '+'}${Math.abs(drop).toFixed(0)}%</i>`}</span></div>`;
     }).join('')}</div>`,
@@ -400,7 +402,7 @@ export function pipeline(ctx) {
     title: 'Who is carrying it', src: crm,
     note: 'Open value is what they carry. Win rate is what they have closed.',
     body: U.table({ cols: [{ name: 'Owner', w: '28%' }, { name: 'Open', n: true }, { name: 'Weighted', n: true }, { name: 'Won', n: true }, { name: 'Win rate', n: true }],
-      rows: (p.owners || []).map(o => ({ cells: [`<b>${esc(o.name)}</b><div class="sub">${o.open} open · ${o.won + o.lost} closed</div>`,
+      rows: (p.owners || []).map(o => ({ cells: [`<b>${esc(o.name)}</b><div class="sub">${F.num(o.open)} open · ${F.num(Number(o.won) + Number(o.lost))} closed</div>`,
         F.money(o.openValue), F.money(o.weighted), F.money(o.wonValue),
         `<span class="${o.winRate >= 40 ? 'delta up' : o.winRate < 25 ? 'delta down' : 'delta flat'}">${F.pct(o.winRate, 0)}</span>`] })) }),
     fold: lostRows.length ? C.hbars({ rows: lostRows, fmt: v => F.money(v) }) : '',
@@ -414,7 +416,7 @@ export function pipeline(ctx) {
         { name: 'Value', n: true }, { name: 'Weighted', n: true }, { name: 'Expected', n: true }],
       rows: p.rows.slice().sort((a, b) => b.weighted - a.weighted).map(r => ({ cells: [`<b>${esc(r.name)}</b>`,
         U.statusTag(r.stage, r.stage === 'Committed' ? 'good' : ''), esc(r.owner), esc(r.source),
-        `<span class="${r.age > 120 ? 'delta down' : ''}">${r.age}d</span>`, F.money(r.value), F.money(r.weighted), esc(F.monthName(r.close, true))] })) }),
+        `<span class="${r.age > 120 ? 'delta down' : ''}">${F.num(r.age)}d</span>`, F.money(r.value), F.money(r.weighted), esc(F.monthName(r.close, true))] })) }),
     foldLabel: `Every pursuit (${p.rows.length})`,
   });
   return M.page(M.head({ eyebrow: 'Pipeline', title: 'Pipeline',

@@ -280,6 +280,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pill-mark { width: 18px; height: 18px; border-radius: 4px; overflow: hidden; display: grid; place-items: center; background: var(--tint); }
 .pill-mark svg, .pill-mark img { width: 100%; height: 100%; object-fit: contain; }
 .pill[aria-expanded="true"] { border-color: var(--accent); box-shadow: var(--shadow); }
+/* a pill that only names something (the one company of a one-company Hub): no pointer, no lift */
+.pill-still, .pill-still:hover { cursor: default; box-shadow: var(--shadow-sm); border-color: var(--rule); }
 .caret { width: 9px; height: 9px; opacity: .5; }
 
 .bar-gap { flex: 1 1 0; min-width: 0; }
@@ -2584,3 +2586,24 @@ body.presenting #page > .cm > .cm-ops-grid > *:not([data-slide]) { display: none
 body.embedded #rail, body.embedded #tabs, body.embedded #bar,
 body.embedded #chooser, body.embedded #demo-note, body.embedded #present-bar { display: none !important; }
 body.embedded #main { margin-left: 0; width: 100%; }
+
+/* --------------------------------------------------------------------- fit
+   A window wider than the design (1456px: the rail, the gutters and an 1180px column)
+   used to leave everything past the column empty, and on a 2560px monitor that was
+   more than half the screen. Neither answer works alone: a column that only widens
+   stretches every card and row, and a page that only scales up reads as zoomed in.
+   So both grow, each by the square root of the extra width (app.js `fit()` sets
+   --fit): at 1920 the Hub is 15% larger and its column 18% wider, at 2560 it is 33%
+   larger and 39% wider. Past that the column stops at 1640px and sits centred, with
+   the toolbar's ends held to the same edges. Below 1456px --fit is 1 and nothing
+   here changes a thing. */
+#shell { zoom: var(--fit, 1); min-height: calc(100vh / var(--fit, 1)); }
+#rail, #tabs { height: calc(100vh / var(--fit, 1)); }
+#page { box-sizing: border-box; width: 100%; max-width: 1684px; margin-inline: auto; }
+#bar { padding-inline: max(24px, calc((100% - 1684px) / 2 + 22px)); }
+body.presenting, body.embedded { --fit: 1; }
+/* what opens over the Hub keeps its scale: the sign-in, and a sheet centred on the window */
+#gate { zoom: var(--fit, 1); min-height: calc(100vh / var(--fit, 1)); }
+#chooser { zoom: var(--fit, 1); }
+.sheet { zoom: var(--fit, 1); max-height: calc(88vh / var(--fit, 1)); }
+@media print { #shell { zoom: 1; min-height: 0; } }
