@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=7fcc93c6bd';
-import * as C from '../chart.js?v=7fcc93c6bd';
-import * as U from '../ui.js?v=7fcc93c6bd';
-import * as M from '../calm.js?v=7fcc93c6bd';
-import { esc, icon } from '../icons.js?v=7fcc93c6bd';
-import { link as safeLink } from '../safe.js?v=7fcc93c6bd';
+import * as F from '../fmt.js?v=93d108965a';
+import * as C from '../chart.js?v=93d108965a';
+import * as U from '../ui.js?v=93d108965a';
+import * as M from '../calm.js?v=93d108965a';
+import { esc, icon } from '../icons.js?v=93d108965a';
+import { link as safeLink } from '../safe.js?v=93d108965a';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -361,7 +361,8 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
   });
   const ot = M.section({
     title: 'Overtime by department', src: shortOf(sys), note: 'Hours past forty a week this pay period, hourly staff only.',
-    body: otDept.length ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` }) : `<p class="cm-hr-empty">No overtime this period.</p>`,
+    body: otDept.length > 1 ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` })
+      : `<p class="cm-hr-empty">${otDept.length ? `All of it in ${esc(otDept[0].name)}.` : 'No overtime this period.'}</p>`,
     aside: M.facts([
       { k: 'Overtime hours', v: `${F.num(otHrs, 1)} hrs`, hl: true, sub: `${F.pct(otHrs / Math.max(1, regHrs) * 100, 1)} of hours clocked` },
       { k: 'At time and a half', v: F.money(otCost) },
