@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=f9b9460d97';
-import * as C from '../chart.js?v=f9b9460d97';
-import * as U from '../ui.js?v=f9b9460d97';
-import { esc, icon } from '../icons.js?v=f9b9460d97';
-import * as M from '../calm.js?v=f9b9460d97';
+import * as F from '../fmt.js?v=42beb4a009';
+import * as C from '../chart.js?v=42beb4a009';
+import * as U from '../ui.js?v=42beb4a009';
+import { esc, icon } from '../icons.js?v=42beb4a009';
+import * as M from '../calm.js?v=42beb4a009';
 
 const PL_NAMES = {};
 
@@ -205,7 +205,7 @@ function scopeWords(q, s) {
   const role = s.role;
   if (role.scope === 'all' && (q.view.entity === '*' || !q.view.entity)) {
     return q.entities.length === 1
-      ? 'the whole company' : `all ${q.entities.length} companies`;
+      ? 'the whole company' : q.entities.length === 2 ? 'both companies' : `all ${q.entities.length} companies`;
   }
   if (q.unitScoped) return `${q.units.length} of ${q.allUnits.length} ${s.industry.unit.many}`;
   const e = q.entities.find(x => x.id === q.scopeEntities[0]);

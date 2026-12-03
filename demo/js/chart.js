@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=f9b9460d97';
-import { mix } from './color.js?v=f9b9460d97';
+import { esc, hash } from './icons.js?v=42beb4a009';
+import { mix } from './color.js?v=42beb4a009';
 
 const W = 720;
 let uid = 0;
@@ -1319,9 +1319,8 @@ export function heatmap(opts) {
     </div>
     <p>One square is one month's ${esc(label || 'reading')} for that row. The paler the
       square the lower the reading, the more solid the higher.
-      ${good === 'high' ? '' : 'Lower is the better end here. '}Shade says
-      <b>more or less</b>, never better or worse: this measure carries no target,
-      and a red-to-green grid would claim one.</p>
+      ${good === 'high' ? '' : 'Lower is the better end here. '}Shade shows
+      <b>more or less</b>, not better or worse.</p>
   </div>`;
 }
 
