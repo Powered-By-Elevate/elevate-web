@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=42beb4a009';
-import * as C from '../chart.js?v=42beb4a009';
-import * as U from '../ui.js?v=42beb4a009';
-import { esc, icon } from '../icons.js?v=42beb4a009';
-import { motif } from '../scenes.js?v=42beb4a009';
-import * as M from '../calm.js?v=42beb4a009';
+import * as F from '../fmt.js?v=7fcc93c6bd';
+import * as C from '../chart.js?v=7fcc93c6bd';
+import * as U from '../ui.js?v=7fcc93c6bd';
+import { esc, icon } from '../icons.js?v=7fcc93c6bd';
+import { motif } from '../scenes.js?v=7fcc93c6bd';
+import * as M from '../calm.js?v=7fcc93c6bd';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -1265,7 +1265,7 @@ function chain(u, f, ind) {
     case 'healthcare': {
       const rev = f.rev || 0;
       const allowed = (f.collect || 0) ? rev / (f.collect / 100) : rev;
-      const clinical = rev * (1 - ind.model.gm);
+      const clinical = f.cor ?? rev * (1 - ind.model.gm);
       return [
         { name: 'Allowed by payers', value: allowed, total: true },
         { name: 'Not collected', value: -(allowed - rev) },
@@ -1713,7 +1713,7 @@ export function people(ctx) {
   const byOwner = {};
   for (const r of rows) {
     const o = (byOwner[r.owner] ||= {
-      name: r.owner, units: 0, rev: 0, cost: 0, contract: 0,
+      name: r.owner, units: 0, rev: 0, cor: 0, cost: 0, contract: 0,
       billed: 0, earned: 0, flags: 0, names: [], worst: null, pct: [],
     });
     o.units += 1;
@@ -1726,7 +1726,7 @@ export function people(ctx) {
        is read at the latest month and nowhere else, and the margin arithmetic
        here is the same `earned − cost` the drawer uses, so the two cannot
        disagree about the same person's work. */
-    for (const m of w) o.rev += q.fact(r.id, 'rev', m) || 0;
+    for (const m of w) { o.rev += q.fact(r.id, 'rev', m) || 0; o.cor += q.fact(r.id, 'cor', m) || 0; }
     o.contract += q.fact(r.id, 'contract', last) || 0;
     o.billed += q.fact(r.id, 'billed', last) || 0;
     o.earned += q.fact(r.id, 'earned', last) || 0;
@@ -1735,7 +1735,9 @@ export function people(ctx) {
   }
   const owners = Object.values(byOwner).map(o => ({
     ...o,
-    gm: o.earned ? (o.earned - o.cost) / o.earned * 100 : null,
+    /* over the window, like the revenue beside it, and from the cost every industry's units carry.
+       It was earned less cost to date, which only a contract has, so seven industries read 0.0% */
+    gm: o.rev ? (o.rev - o.cor) / o.rev * 100 : null,
     position: o.billed - o.earned,
     /* Completion is earned against contract, weighted by the money, not an
        average of each job's own percentage: a $12M job half done and a $200K
@@ -1750,9 +1752,8 @@ export function people(ctx) {
 
   const name = (ind.pages && ind.pages['ops-people'] && ind.pages['ops-people'].name) || 'Who carries what';
   const totalRev = owners.reduce((a, o) => a + o.rev, 0);
-  const totalEarned = owners.reduce((a, o) => a + o.earned, 0);
-  const totalCost = owners.reduce((a, o) => a + o.cost, 0);
-  const houseGm = totalEarned ? (totalEarned - totalCost) / totalEarned * 100 : 0;
+  const totalCor = owners.reduce((a, o) => a + o.cor, 0);
+  const houseGm = totalRev ? (totalRev - totalCor) / totalRev * 100 : 0;
   const avg = totalRev / owners.length;
   const most = owners[0], least = owners[owners.length - 1];
   const withGm = owners.filter(o => Number.isFinite(o.gm));

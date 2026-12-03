@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=42beb4a009';
-import * as C from '../chart.js?v=42beb4a009';
-import * as U from '../ui.js?v=42beb4a009';
-import { esc, icon } from '../icons.js?v=42beb4a009';
-import * as M from '../calm.js?v=42beb4a009';
+import * as F from '../fmt.js?v=7fcc93c6bd';
+import * as C from '../chart.js?v=7fcc93c6bd';
+import * as U from '../ui.js?v=7fcc93c6bd';
+import { esc, icon } from '../icons.js?v=7fcc93c6bd';
+import * as M from '../calm.js?v=7fcc93c6bd';
 
 const PL_NAMES = {};
 
@@ -654,33 +654,12 @@ function sumFactOver(q, unitId, key, months) {
   return Math.round(t * 100) / 100;
 }
 
+/* A unit's cost over a window is its share of the ledger's cost of revenue, which the
+   extract carries to the cent (`cor`). Six industries each had their own estimate here,
+   and none of them added up to the statement: construction read 72.7% against 13.8%. */
 function unitCost(q, u, months, ind) {
-  const id = ind.id;
-  if (id === 'construction') {
-    const now = sumFactOver(q, u.id, 'cost', [months[months.length - 1]]);
-    const then = sumFactOver(q, u.id, 'cost', [months[0]]);
-    const moved = now - then;
-    return moved > 0 ? moved : sumFactOver(q, u.id, 'rev', months) * (1 - ind.model.gm);
-  }
-  if (id === 'logistics') {
-    return sumFactOver(q, u.id, 'fuel', months) + sumFactOver(q, u.id, 'maint', months)
-      + sumFactOver(q, u.id, 'rev', months) * 0.42;
-  }
-  if (id === 'retail') {
-    const rev = sumFactOver(q, u.id, 'sales', months);
-    const m = q.factAvg('margin', months[months.length - 1], [u], 'sales') / 100;
-    return rev * (1 - (m || ind.model.gm));
-  }
-  if (id === 'restaurants') {
-    /* cost of sales is food and drink, which the location carries to the cent */
-    return sumFactOver(q, u.id, 'foodUsd', months);
-  }
-  if (id === 'industrial') {
-    const made = sumFactOver(q, u.id, 'produced', months) - sumFactOver(q, u.id, 'scrap', months);
-    const cpu = q.factAvg('cpu', months[months.length - 1], [u], 'produced');
-    return made * cpu;
-  }
-  return sumFactOver(q, u.id, 'rev', months) * (1 - ind.model.gm);
+  const cor = months.reduce((a, m) => { const v = q.fact(u.id, 'cor', m); return v === undefined ? a : (a ?? 0) + v; }, null);
+  return cor ?? sumFactOver(q, u.id, 'rev', months) * (1 - ind.model.gm);   // an extract with no unit cost
 }
 
 function dso(q) {
