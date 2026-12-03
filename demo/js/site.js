@@ -22,5 +22,9 @@ export const PUBLIC = /\/demo(\/|$)/.test(location.pathname) || /[?&]public\b/.t
    no menus, no front door, one page at a time, chosen by the frame's owner. */
 export const EMBED = /[?&]embed\b/.test(location.search);
 
+/* The only other sites allowed to steer a framed copy with a message. Any page can put
+   this one in a frame, and a browser delivers a message from whoever asks. */
+export const FRAMERS = ['https://elevatemanagedservices.com', 'https://www.elevatemanagedservices.com'];
+
 /* Only the public copy on the Elevate website is locked. */
 export function locked(s) { return PUBLIC && !s.tenant; }

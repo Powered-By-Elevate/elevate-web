@@ -206,7 +206,10 @@ export class Q {
      choose a figure that would render as a dash. */
   kpiIds() {
     const universal = ['revenue', 'grossMargin', 'cashDays'];
+    /* days of cash needs a cash balance. A view cut without one would read a confident 0 days */
+    const hasCash = (this.data.bs || []).some(r => r.l === 'cash');
     return [...new Set([...(this.ind.kpis || []), ...universal])].filter(id => {
+      if (id === 'cashDays' && !hasCash) return false;
       try { const k = this.kpi(id); return k && Number.isFinite(k.value); }
       catch (err) { return false; }
     });

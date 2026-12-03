@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=5c576ab200';
-import { mix } from './color.js?v=5c576ab200';
+import { esc, hash } from './icons.js?v=f9b9460d97';
+import { mix } from './color.js?v=f9b9460d97';
 
 const W = 720;
 let uid = 0;
@@ -1141,6 +1141,11 @@ function showTip(html, ev) {
   const el = tipEl();
   el.innerHTML = html;
   el.hidden = false;
+  /* drawn at the Hub's own scale on a wide window (hub.css, fit); the box below is
+     measured after it, so the flip at the window's edge still holds */
+  const z = parseFloat(getComputedStyle(document.body).getPropertyValue('--fit')) || 1;
+  el.style.transformOrigin = 'left top';
+  el.style.scale = z === 1 ? '' : String(z);
   /* Measured, then placed: the box has to exist before its width is known, and
      it flips rather than running off the edge of a narrow window. */
   const b = el.getBoundingClientRect();
