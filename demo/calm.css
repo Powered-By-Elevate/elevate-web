@@ -3,7 +3,7 @@
    the weight: hairlines instead of boxes, one surface per section, figures
    said once and large, detail behind a fold. */
 
-.cm { display: grid; gap: 22px; max-width: 1180px; }
+.cm { display: grid; gap: 22px; max-width: 1640px; }
 .cm-eyebrow { font: 500 11.5px/1.2 var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); }
 
 .cm-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 28px;

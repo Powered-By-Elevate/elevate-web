@@ -12,11 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=5c576ab200';
-import * as C from '../chart.js?v=5c576ab200';
-import * as U from '../ui.js?v=5c576ab200';
-import * as M from '../calm.js?v=5c576ab200';
-import { esc, icon } from '../icons.js?v=5c576ab200';
+import * as F from '../fmt.js?v=f9b9460d97';
+import * as C from '../chart.js?v=f9b9460d97';
+import * as U from '../ui.js?v=f9b9460d97';
+import * as M from '../calm.js?v=f9b9460d97';
+import { esc, icon } from '../icons.js?v=f9b9460d97';
+import { link as safeLink } from '../safe.js?v=f9b9460d97';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -54,11 +55,11 @@ function sourceLine(sys) {
 }
 
 function openBtn(sys, label = `Open in ${shortOf(sys)}`) {
-  return `<a class="btn sm primary src-open" href="${esc(sys.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('arrow', 13)}</a>`;
+  return `<a class="btn sm primary src-open" href="${esc(safeLink(sys.url))}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('arrow', 13)}</a>`;
 }
 
 /* Where a person acts on something, as a link to the system rather than a button that writes. */
-const actIn = (sys, verb) => `<a class="act-in cm-hr-act" href="${esc(sys.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(verb)} in ${esc(shortOf(sys))}${icon('arrow', 12)}</a>`;
+const actIn = (sys, verb) => `<a class="act-in cm-hr-act" href="${esc(safeLink(sys.url))}" target="_blank" rel="noopener noreferrer">${esc(verb)} in ${esc(shortOf(sys))}${icon('arrow', 12)}</a>`;
 
 /* Every HR page opens the same way: the question answered, the system and its door on the right. */
 const head = (sys, title, line, eyebrow = 'HR') => M.head({ eyebrow, title, line, stamp: sourceLine(sys) });
