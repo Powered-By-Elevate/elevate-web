@@ -14,7 +14,7 @@
    The drawing is decoration and says nothing about the data. Nothing here
    should ever be read as a figure. */
 
-import { esc } from './icons.js?v=42beb4a009';
+import { esc } from './icons.js?v=7fcc93c6bd';
 
 let seq = 0;
 
