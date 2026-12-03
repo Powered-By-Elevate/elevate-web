@@ -244,7 +244,9 @@ export function brandVars(palette, theme) {
   const grounds = [...sky(palette, theme, tint), s.groundDeep];
   const semSurf = [...grounds, s.paper];
   const want = [
-    ['--accent-ink', worst(palette.accent, grounds, ROUNDING), grounds, ROUNDING],
+    /* paper is in this list too: every small button and link sits on a panel, and in dark the
+       panel is lighter than the grounds, so an ink that cleared the sky read 4.32:1 on it */
+    ['--accent-ink', worst(palette.accent, semSurf, ROUNDING), semSurf, ROUNDING],
     ['--accent-ink-deep', readable(palette.accent, s.groundDeep, ROUNDING), [s.groundDeep], ROUNDING],
     ['--accent-on-tint', readable(palette.accent, tint, ROUNDING), [tint], ROUNDING],
     /* ⚠️ PAPER IS IN THIS LIST, and it was not. A delta sits on paper more

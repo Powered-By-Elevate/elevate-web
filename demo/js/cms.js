@@ -8,12 +8,12 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
-import * as U from './ui.js?v=f9b9460d97';
-import * as F from './fmt.js?v=f9b9460d97';
-import { esc, icon, brandMark, connTile } from './icons.js?v=f9b9460d97';
-import { paletteFrom, contrast, mix } from './settings.js?v=f9b9460d97';
-import { statusWord } from './pages/misc.js?v=f9b9460d97';
-import { locked } from './site.js?v=f9b9460d97';
+import * as U from './ui.js?v=42beb4a009';
+import * as F from './fmt.js?v=42beb4a009';
+import { esc, icon, brandMark, connTile } from './icons.js?v=42beb4a009';
+import { paletteFrom, contrast, mix } from './settings.js?v=42beb4a009';
+import { statusWord } from './pages/misc.js?v=42beb4a009';
+import { locked } from './site.js?v=42beb4a009';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
@@ -100,7 +100,7 @@ export function settings(ctx) {
         <p>Puts the name, logo, colors and type back to the demo it shipped with.</p>
       </div>`}
     </nav>
-    <div>${body}</div>
+    <div class="set-body">${body}</div>
   </div>`;
 }
 
@@ -115,7 +115,7 @@ function brandTab(ctx) {
 
   return U.panel({
     title: 'Identity', ico: 'compass',
-    note: 'What BI is called and what it wears.',
+    note: 'The name and the mark people see.',
     body:
       srow({
         id: 'f-company', name: 'Company name',
@@ -150,7 +150,7 @@ function brandTab(ctx) {
       })) +
       srow({
         name: 'Theme',
-        hint: 'Both are checked for contrast. Chart colors change between them on purpose.',
+        hint: 'Light or dark. Every color is checked to stay readable in both.',
         control: `<div class="basis">
           <button data-act="theme" data-arg="light" aria-pressed="${d.theme === 'light'}">Light</button>
           <button data-act="theme" data-arg="dark" aria-pressed="${d.theme === 'dark'}">Dark</button>
@@ -167,28 +167,29 @@ function brandTab(ctx) {
       }),
   }) + U.panel({
     title: 'Color', ico: 'sun',
-    note: `Set one brand color and the rest derives to stay readable, or set each by hand.
-      ⛔ Chart colors are deliberately not brand colors: a brand hex carries no contrast
-      guarantee, so the series palette is fixed and validated.`,
+    /* chart colours are deliberately not brand colours: a brand hex carries no contrast guarantee,
+       so the series palette is fixed and validated. That is a rule for us, said plainly to the reader */
+    note: `Pick one brand color and the rest follow, or set each one by hand.
+      Chart colors stay as they are, so every chart reads clearly on any brand.`,
     body:
       srow({
         id: 'f-accent', name: 'Brand color',
-        hint: 'Everything else on this page can be derived from this one value.',
+        hint: 'The one color everything else is matched to.',
         control: `<div class="color-set">
           <input id="f-accent" type="color" value="${esc(p.accent)}" data-bind="accent-pick">
           <input type="text" value="${esc(p.accent)}" data-bind="accent-hex" class="hex">
-          ${U.btn('Derive the rest', { act: 'derive', kind: 'primary', ico: 'bolt', sm: true })}
+          ${U.btn('Match the rest', { act: 'derive', kind: 'primary', ico: 'bolt', sm: true })}
           <span class="tag ${onWhite >= 4.5 ? 'good' : onWhite >= 3 ? 'warn' : 'bad'}">
-            <i class="dot"></i>${onWhite.toFixed(1)}:1 on white</span>
+            <i class="dot"></i>${onWhite >= 4.5 ? 'Reads well on white' : onWhite >= 3 ? 'Faint on white' : 'Too light for white'}</span>
         </div>`,
       }) +
       srow({
-        name: 'The derived set', full: true,
-        hint: 'Each one can be set by hand. The dashboard follows immediately.',
-        control: `<div class="pal">${['accent', 'accentDeep', 'accentLift', 'tint', 'navy']
-          .map(k => `<label class="pal-c">
+        name: 'The full palette', full: true,
+        hint: 'Each one can be changed. The dashboard follows as you pick.',
+        control: `<div class="pal">${[['accent', 'Brand'], ['accentDeep', 'Deep'], ['accentLift', 'Light'], ['tint', 'Tint'], ['navy', 'Side menu']]
+          .map(([k, name]) => `<label class="pal-c">
             <input type="color" value="${esc(p[k])}" data-bind="pal.${k}">
-            <b>${esc(k)}</b><span>${esc(p[k].toUpperCase())}</span>
+            <b>${name}</b><span>${esc(p[k].toUpperCase())}</span>
           </label>`).join('')}</div>`,
       }),
   });
