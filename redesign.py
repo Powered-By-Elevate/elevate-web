@@ -647,75 +647,7 @@ if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){if(
 })();
 </script>"""
 
-# Matt, 2026-11-18: a form for the software they use and what they want connected, so we can quote.
-# It sends through FormSubmit exactly as the contact form does (build.py FORM_URL).
-QUOTE_SHOWS = ["Financial dashboard", "Budget vs actual", "Cash &amp; working capital", "Statements &amp; board packs",
-               "Operations by location, job or campus", "Enrollment &amp; attendance", "Sales pipeline &amp; CRM",
-               "Marketing results", "HR &amp; payroll", "Documents"]
-QUOTE_JS = r"""<script>
-(function(){var URL=%s,CC=%s,f=document.getElementById('quoteForm');if(!f)return;var st=document.getElementById('quoteStatus'),cnt=document.getElementById('quoteCount');
-function picked(n){return [].map.call(f.querySelectorAll('input[name="'+n+'"]:checked'),function(i){return i.value;});}
-var find=document.getElementById('quoteFind'),tray=document.getElementById('quoteTray'),none=document.getElementById('quoteNone'),cats=[].slice.call(f.querySelectorAll('.qcat'));
-function sync(){var n=picked('software').length;cnt.textContent=n?n+' selected':'';
- cats.forEach(function(c){var k=c.querySelectorAll('input:checked').length,b=c.querySelector('.qcat__on');b.hidden=!k;b.textContent=k+' ticked';});
- tray.innerHTML='';[].forEach.call(f.querySelectorAll('input[name="software"]:checked'),function(i){var x=document.createElement('button');x.type='button';x.textContent=i.value;x.setAttribute('aria-label','Remove '+i.value);x.onclick=function(){i.checked=false;sync();};tray.appendChild(x);});}
-f.addEventListener('change',sync);
-/* one category open at a time (Matt: "a section should auto-collapse when another section is opened"); a search may open several */
-cats.forEach(function(c){c.addEventListener('toggle',function(){if(c.open&&!(find&&find.value.trim()))cats.forEach(function(o){if(o!==c)o.open=false;});});});
-if(find){var opened=null;find.addEventListener('input',function(){var q=find.value.trim().toLowerCase(),any=false;
- if(q&&!opened)opened=cats.map(function(c){return c.open;});
- cats.forEach(function(c,k){var hit=0;[].forEach.call(c.querySelectorAll('.qrow'),function(r){var on=!q||r.textContent.toLowerCase().indexOf(q)>-1;r.hidden=!on;if(on)hit++;});
-  c.hidden=q&&!hit;if(q)c.open=hit>0;else if(opened)c.open=opened[k];if(hit)any=true;});
- if(!q)opened=null;none.hidden=!q||any;});
- find.addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault();});}
-f.addEventListener('submit',function(ev){ev.preventDefault();var d={};new FormData(f).forEach(function(v,k){if(k!=='software'&&k!=='shows')d[k]=String(v).trim();});
-if(d.botcheck)return;var sw=picked('software'),sh=picked('shows'),miss=[];
-if(!d.name)miss.push('your name');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||''))miss.push('a valid work email');if(!d.company)miss.push('your company');
-if(!sw.length&&!d.other)miss.push('the software you use');
-if(miss.length){st.className='msg bad';st.textContent='Please add '+miss.join(', ')+'.';return;}
-var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Sending…';
-fetch(URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-body:JSON.stringify({_cc:CC,_subject:'Dashboard quote request: '+d.company,_template:'table',_captcha:'false',_replyto:d.email,
-name:d.name,email:d.email,company:d.company,industry:d.industry,entities:d.entities,software:sw.join(', ')||'(none ticked)',other_software:d.other||'',dashboard_should_show:sh.join(', ')||'(not specified)',notes:d.notes||''})})
-.then(function(r){return r.json();}).then(function(j){if(!(j.success===true||j.success==='true'))throw 0;f.hidden=true;document.getElementById('quoteDone').hidden=false;})
-.catch(function(){st.className='msg bad';st.textContent='Something went wrong sending the form. Please try again in a moment.';btn.disabled=false;btn.textContent='Request a quote';});});})();
-</script>"""
-
-def quote_section():
-    import json
-    cfg = json.loads((HERE / "demo" / "config" / "connectors.json").read_text())
-    # Matt, 2026-11-18, on the wall of pills: "this structure looks like shit". Each category is a
-    # section that opens, its software an even list of rows, with a search and a tray of what is ticked.
-    groups = ""
-    for i, c in enumerate(cfg["categories"]):
-        names = sorted({x["name"] for x in cfg["connectors"] if x["cat"] == c["id"]}, key=str.lower)
-        rows = "".join(f'<label class="qrow"><input type="checkbox" name="software" value="{n}"><span>{n}</span></label>' for n in names)
-        groups += (f'<details class="qcat"{" open" if i == 0 else ""}><summary><b>{c["name"]}</b><span class="qcat__n">{len(names)}</span>'
-                   f'<span class="qcat__on" hidden></span></summary><div class="qlist">{rows}</div></details>')
-    groups = ('<div class="qfind"><input type="search" id="quoteFind" placeholder="Search software, like QuickBooks or ADP" autocomplete="off" aria-label="Search software"></div>'
-              '<div class="qtray" id="quoteTray" aria-live="polite"></div>' + groups +
-              '<p class="qnone" id="quoteNone" hidden>Not listed? Add it in the box below.</p>')
-    shows = "".join(f'<label class="qrow"><input type="checkbox" name="shows" value="{s}"><span>{s}</span></label>' for s in QUOTE_SHOWS)
-    inds = "".join(f"<option>{n}</option>" for n in ["Schools &amp; education", "Construction &amp; development", "Retail &amp; multi-site",
-                   "Food &amp; beverage", "Manufacturing &amp; industrial", "Freight &amp; logistics", "Software &amp; technology",
-                   "Healthcare &amp; clinics", "Something else"])
-    ents = "".join(f"<option>{n}</option>" for n in ["1", "2 to 5", "6 to 10", "More than 10"])
-    return f"""<section class="quote"><div class="shell"><div class="quote__head"><span class="eyebrow">Get a quote</span>
-<h2 class="h2">Tell Us What You <span class="hl">Run On</span></h2>
-<p>Tick the software you use and what you want to see. We will come back with a quote for connecting it.</p></div>
-<form id="quoteForm" class="qform" novalidate>
-<div class="row"><label class="f">Name<input type="text" name="name" autocomplete="name"></label><label class="f">Work email<input type="email" name="email" autocomplete="email" placeholder="name@company.com"></label></div>
-<div class="row"><label class="f">Company<input type="text" name="company" autocomplete="organization"></label><label class="f">Industry<select name="industry">{inds}</select></label></div>
-<div class="row"><label class="f">Companies, campuses or locations<select name="entities">{ents}</select></label><span></span></div>
-<div><h3>The software you use <span class="qcount" id="quoteCount"></span></h3><p class="hint">Tick everything that holds numbers you would want on the dashboard.</p>{groups}
-<div class="qother"><label class="f">Anything else you use<input type="text" name="other" placeholder="Software not listed above"></label></div></div>
-<div><h3>What the dashboard should show</h3><div class="qlist qlist--open">{shows}</div></div>
-<label class="f">Anything else we should know<textarea name="notes" rows="4"></textarea></label>
-<input type="text" name="botcheck" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-<div class="qsubmit"><button class="btn btn--teal" type="submit">Request a quote</button><p id="quoteStatus" class="msg" role="status" aria-live="polite"></p></div>
-</form>
-<div id="quoteDone" class="qdone" hidden><span class="eyebrow">Thank you</span><h2 class="h2">We Have Your <span class="hl">List</span></h2><p style="color:var(--ink2)">We will review what you use and come back with a quote. Questions in the meantime: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>
-</div></section>{QUOTE_JS % (json.dumps(B.FORM_URL), json.dumps(B.FORM_CC))}"""
+# The dashboard page's own quote form is gone (Matt, 2026-12-03): its Get a quote button opens /intake.
 
 def dashboard():
     import json
@@ -743,7 +675,6 @@ def dashboard():
 <div class="win__view"><iframe id="tourFrame" title="Elevate BI dashboard, demo company" loading="lazy"></iframe></div>
 <div class="win__foot"><span>Demo company and figures. Every number in a client's dashboard is read from their own systems.</span><a id="tourFull" target="_blank" rel="noopener" href="/demo/#/choose">Open the full demo &rarr;</a></div></div></div>
 </div></section>
-{quote_section()}
 <section class="sec"><div class="shell"><span class="eyebrow">How it works</span><h2 class="h2" style="margin-bottom:28px">Set Up Once, <span class="hl">Live Every Day</span></h2><div class="how">{hw}</div></div></section>
 {TOUR_JS % json.dumps(data)}"""
     return page("dashboard", "BI Dashboard", "dashboard", body)

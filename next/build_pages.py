@@ -319,16 +319,14 @@ def dashboard():
     # the live page's headings carry its Title Case; the /next/ voice is sentence case with an italic turn
     inner = inner.replace('<span class="hl">', "<em>").replace("</span></h2>", "</em></h2>")
     for old, new in [("The Dashboard, <em>Highlight by Highlight</em>", "The dashboard, <em>highlight by highlight.</em>"),
-                     ("Tell Us What You <em>Run On</em>", "Tell us what you <em>run on.</em>"),
-                     ("We Have Your <em>List</em>", "We have <em>your list.</em>"),
                      ("Set Up Once, <em>Live Every Day</em>", "Set up once, <em>live every day.</em>")]:
         assert old in inner, old
         inner = inner.replace(old, new)
     inner = inner.replace('<section class="sec">', '<section class="sec sec--white">', 1)
     tour_css = R.TOUR_CSS if hasattr(R, "TOUR_CSS") else ""
     body = f'''{phero("BI Dashboard", "Every number, <em>live.</em>", "One dashboard for every entity, read straight from the systems you already use.",
-                     None, btns='<a class="btn btn--teal" href="#tour">Take the tour</a><a class="btn btn--ghost" href="#quote">Get a quote</a>')}
-{inner.replace('<section class="quote">', '<section class="quote" id="quote">', 1)}'''
+                     None, btns='<a class="btn btn--teal" href="#tour">Take the tour</a><a class="btn btn--ghost" href="/intake">Get a quote</a>')}
+{inner}'''
     return page("dashboard", "BI Dashboard", body, R.DESC.get("dashboard", ""), extra_css=tour_css)
 
 
