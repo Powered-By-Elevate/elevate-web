@@ -193,8 +193,9 @@ export class Q {
 
   cost(months = this.window()) {
     if (this.unitScoped) {
-      const rev = this.revenue(months);
-      return round2(rev * (1 - this.ind.model.gm));
+      /* the units' own cost when the extract carries it, so a scoped viewer's margin is theirs */
+      const cor = this.factSum('cor', months);
+      return cor ? round2(cor) : round2(this.revenue(months) * (1 - this.ind.model.gm));
     }
     return this.sum('cor', months);
   }
