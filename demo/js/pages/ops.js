@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=f9b9460d97';
-import * as C from '../chart.js?v=f9b9460d97';
-import * as U from '../ui.js?v=f9b9460d97';
-import { esc, icon } from '../icons.js?v=f9b9460d97';
-import { motif } from '../scenes.js?v=f9b9460d97';
-import * as M from '../calm.js?v=f9b9460d97';
+import * as F from '../fmt.js?v=42beb4a009';
+import * as C from '../chart.js?v=42beb4a009';
+import * as U from '../ui.js?v=42beb4a009';
+import { esc, icon } from '../icons.js?v=42beb4a009';
+import { motif } from '../scenes.js?v=42beb4a009';
+import * as M from '../calm.js?v=42beb4a009';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -60,7 +60,8 @@ const COLUMNS = {
       return `<span class="delta ${v >= 0 ? 'up' : 'down'}">${F.money(v, { sign: true })}</span>`;
     } },
     { name: 'Complete', n: true, get: r => bar(r.f.pct, 100, F.pct(r.f.pct, 0)) },
-    { name: 'Cost at completion', n: true, get: r => {
+    /* the figure is the projected finish LESS the estimate, so the head says so (it read "Cost at completion" over +$17) */
+    { name: 'Finish vs estimate', n: true, get: r => {
       const p = (r.f.pct || 0) / 100;
       const proj = p > 0.05 ? (r.f.cost || 0) / p : (r.f.estCost || 0);
       const v = proj - (r.f.estCost || 0);
@@ -1526,8 +1527,7 @@ export function grid(ctx) {
         foldLabel: `${rows.length - CAP} more ${esc(ind.unit.many)}`,
         foot: `${rows.length} ${esc(ind.unit.many)} over ${months.length} months to
           ${esc(F.monthName(months[months.length - 1], true))},
-          ${F.num(rows.length * months.length)} readings. Color says more or less, not better
-          or worse: these measures carry no target.`,
+          ${F.num(rows.length * months.length)} readings.`,
       });
     })() +
     (() => {

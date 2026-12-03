@@ -319,7 +319,3 @@ body.scrolled #bar::before { opacity: 1; }
   }
   .strip-item, .verdict, .set-card, .conn-card { box-shadow: none; }
 }
-
-/* Presentation mode is one panel at a time on a dark ground: the world would
-   be a second subject on the screen behind the first. */
-body.presenting #deco { display: none; }
