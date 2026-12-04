@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=c68af7809b';
-import { Q, loadData } from './query.js?v=c68af7809b';
-import * as F from './fmt.js?v=c68af7809b';
-import * as C from './chart.js?v=c68af7809b';
-import * as U from './ui.js?v=c68af7809b';
-import { esc, icon, brandMark } from './icons.js?v=c68af7809b';
-import { financePages } from './pages/finance.js?v=c68af7809b';
-import { opsPages } from './pages/ops.js?v=c68af7809b';
-import { miscPages } from './pages/misc.js?v=c68af7809b';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=c68af7809b';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=c68af7809b';
-import * as Chooser from './chooser.js?v=c68af7809b';
-import * as World from './world.js?v=c68af7809b';
-import * as Gate from './gate.js?v=c68af7809b';
-import * as Site from './site.js?v=c68af7809b';
+import { Settings, paletteFrom } from './settings.js?v=433bc4ad78';
+import { Q, loadData } from './query.js?v=433bc4ad78';
+import * as F from './fmt.js?v=433bc4ad78';
+import * as C from './chart.js?v=433bc4ad78';
+import * as U from './ui.js?v=433bc4ad78';
+import { esc, icon, brandMark } from './icons.js?v=433bc4ad78';
+import { financePages } from './pages/finance.js?v=433bc4ad78';
+import { opsPages } from './pages/ops.js?v=433bc4ad78';
+import { miscPages } from './pages/misc.js?v=433bc4ad78';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=433bc4ad78';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=433bc4ad78';
+import * as Chooser from './chooser.js?v=433bc4ad78';
+import * as World from './world.js?v=433bc4ad78';
+import * as Gate from './gate.js?v=433bc4ad78';
+import * as Site from './site.js?v=433bc4ad78';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1279,12 +1279,12 @@ function printPack(id) {
     ...Object.fromEntries((s.industry.packs || []).map(p => [p.id, p.name])),
   };
   const money = v => F.money(v);
-  const plRows = cfg.product.statement.pl.map(l => {
+  const plRows = s.statement.pl.map(l => {
     const v = q.sum(l.id, w);
     return `<tr><td>${esc(l.name)}</td><td class="n">${money(v)}</td>
       <td class="n">${(v / rev * 100).toFixed(1)}%</td></tr>`;
   }).join('');
-  const bsRows = cfg.product.statement.bs.map(l =>
+  const bsRows = s.statement.bs.map(l =>
     `<tr><td>${esc(l.name)}</td><td class="n">${money(q.bal(l.id))}</td></tr>`).join('');
 
   const sheet = document.createElement('div');
@@ -1325,7 +1325,7 @@ function printPack(id) {
 function exportPack(id) {
   const q = app.q, s = app.s, cfg = app.cfg;
   const w = q.window();
-  const lines = cfg.product.statement.pl;
+  const lines = s.statement.pl;
   const rows = [[`${s.data.company} — ${id} pack`],
     [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
     [`Signed off through`, q.closed], [],
@@ -1333,7 +1333,7 @@ function exportPack(id) {
   const rev = q.sum('rev', w) || 1;
   for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
   rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
-  for (const l of cfg.product.statement.bs) rows.push([l.name, q.bal(l.id)]);
+  for (const l of s.statement.bs) rows.push([l.name, q.bal(l.id)]);
   download(`${F.slug(s.data.company)}-${id}-pack-${s.data.month}.csv`, csv(rows), 'text/csv');
 }
 

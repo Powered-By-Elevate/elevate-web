@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=c68af7809b';
-import * as Safe from './safe.js?v=c68af7809b';
+import { brandVars } from './color.js?v=433bc4ad78';
+import * as Safe from './safe.js?v=433bc4ad78';
 
 const KEY = 'hub.settings.v2';
 
@@ -210,6 +210,15 @@ export class Settings {
   get industry() {
     return this.cfg.industries.industries.find(i => i.id === this.data.industry)
       || this.cfg.industries.industries[0];
+  }
+
+  /* The statement in this industry's own words (config "lines": { line id: name }). The ids,
+     the order and the arithmetic are the product's. Only what a line is called changes, so a
+     software company no longer reads "Equipment & vehicles" (2026-12-04). */
+  get statement() {
+    const st = this.cfg.product.statement, own = this.industry.lines || {};
+    const named = l => (own[l.id] ? { ...l, name: own[l.id] } : l);
+    return { pl: st.pl.map(named), bs: st.bs.map(named) };
   }
 
   get role() {
