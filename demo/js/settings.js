@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=93d108965a';
-import * as Safe from './safe.js?v=93d108965a';
+import { brandVars } from './color.js?v=ee49532b24';
+import * as Safe from './safe.js?v=ee49532b24';
 
 const KEY = 'hub.settings.v2';
 

@@ -95,8 +95,15 @@ export class Q {
   }
 
   basisMoves(page) {
-    /* a position or a schedule is as-of its month and never moves */
-    const fixed = ['fin-balance', 'fin-close', 'docs-home', 'settings', 'pipeline-home'];
+    /* A position, a schedule or a roster is as-of its month and never moves. Swept
+       2026-12-04: eleven pages offered the switch and read the same under all four
+       windows, every HR page among them. The gate now runs that sweep. */
+    const fixed = ['fin-balance', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
+      'ops-watch', 'ops-units', 'ops-grid', 'ops-season',
+      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance'];
+    /* ponytail: the second operations page is a different page in each industry, and in
+       these three it is a schedule. A page function could declare it if a fourth joins. */
+    if (page === 'ops-second') return !['construction', 'industrial', 'tech'].includes(this.ind.id);
     return !fixed.includes(page);
   }
 

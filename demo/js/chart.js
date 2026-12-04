@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=93d108965a';
-import { mix } from './color.js?v=93d108965a';
+import { esc, hash } from './icons.js?v=ee49532b24';
+import { mix } from './color.js?v=ee49532b24';
 
 /* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
    drawn it again at the width its panel gave it, which is what keeps text one size.
