@@ -1,4 +1,4 @@
-import { esc } from './fmt.js?v=be77e61fbf';
+import { esc } from './fmt.js?v=c68af7809b';
 
 /* esc lives in fmt.js. It is re-exported here because every drawing module
    needs both, and one import line per file is one fewer thing to get wrong. */

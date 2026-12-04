@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=be77e61fbf';
-import * as C from '../chart.js?v=be77e61fbf';
-import * as U from '../ui.js?v=be77e61fbf';
-import * as M from '../calm.js?v=be77e61fbf';
-import { esc, icon } from '../icons.js?v=be77e61fbf';
-import { link as safeLink } from '../safe.js?v=be77e61fbf';
+import * as F from '../fmt.js?v=c68af7809b';
+import * as C from '../chart.js?v=c68af7809b';
+import * as U from '../ui.js?v=c68af7809b';
+import * as M from '../calm.js?v=c68af7809b';
+import { esc, icon } from '../icons.js?v=c68af7809b';
+import { link as safeLink } from '../safe.js?v=c68af7809b';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -113,7 +113,7 @@ function payOf(q, r) {
   const rnd = seeded(`${r.id}:pay`);
   const yrs = daysBetween(r.s, h.asOf) / 365;
   const base = Math.round(p.costPerHead * (!r.mgr ? 1.35 : 0.62 + rnd() * 0.4) * (1 + Math.min(10, yrs) * 0.015) / 500) * 500;
-  return { base, hourly: r.ty !== 'Full time', rate: Math.round(base / 2080 * 0.9 * 100) / 100, yrs };
+  return { base, hourly: h.attendance.cards.some(c => c.id === r.id), rate: Math.round(base / 2080 * 0.9 * 100) / 100, yrs };
 }
 const hourlyRate = q => q.data.people.costPerHead / 2080 * 0.9;
 
