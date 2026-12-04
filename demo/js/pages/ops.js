@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=433bc4ad78';
-import * as C from '../chart.js?v=433bc4ad78';
-import * as U from '../ui.js?v=433bc4ad78';
-import { esc, icon } from '../icons.js?v=433bc4ad78';
-import { motif } from '../scenes.js?v=433bc4ad78';
-import * as M from '../calm.js?v=433bc4ad78';
+import * as F from '../fmt.js?v=cb9cb4cfb3';
+import * as C from '../chart.js?v=cb9cb4cfb3';
+import * as U from '../ui.js?v=cb9cb4cfb3';
+import { esc, icon } from '../icons.js?v=cb9cb4cfb3';
+import { motif } from '../scenes.js?v=cb9cb4cfb3';
+import * as M from '../calm.js?v=cb9cb4cfb3';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -392,7 +392,7 @@ export function flags(q, rows, ind) {
          prospect that has gone quiet. Jobs filled come from the state's wage
          filing, so the gap is measured, not reported by the company. */
       const behind = (f.jobs || 0) - (f.hired || 0);
-      if ((r.status === 'Announced' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired / f.jobs < 0.7) {
+      if ((r.status === 'Announced' || r.status === 'Under agreement' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired / f.jobs < 0.7) {
         add('Behind on jobs', 'bad', `<b>${F.num(f.hired)}</b> of <b>${F.num(f.jobs)}</b> committed jobs filled,
           <b>${F.num(behind)}</b> short of the performance agreement`, behind * (f.wage || 0));
       } else if (r.status === 'Prospect' && (f.touches || 0) <= 1) {

@@ -2,9 +2,9 @@
    tables. Pages compose these rather than writing markup, so every page in
    every industry carries the same material. */
 
-import { esc, icon } from './icons.js?v=433bc4ad78';
-import { spark } from './chart.js?v=433bc4ad78';
-import * as F from './fmt.js?v=433bc4ad78';
+import { esc, icon } from './icons.js?v=cb9cb4cfb3';
+import { spark } from './chart.js?v=cb9cb4cfb3';
+import * as F from './fmt.js?v=cb9cb4cfb3';
 
 export function verdict({ title, body, figs = [] }) {
   return `<section class="verdict">
@@ -185,12 +185,12 @@ export function panel({ title, note, right = '', body, foot = '', col = 12, pad 
 
 export function table({ cols, rows, foot = '', maxHeight = null }) {
   const head = `<tr>${cols.map(c =>
-    `<th ${c.n ? 'class="n"' : ''} ${c.w ? `style="width:${c.w}"` : ''}>${esc(c.name)}</th>`).join('')}</tr>`;
+    `<th class="${c.n ? 'n' : ''}${c.wide ? ' wide-only' : ''}" ${c.w ? `style="width:${c.w}"` : ''}>${esc(c.name)}</th>`).join('')}</tr>`;
   const body = rows.map(r => {
     const attrs = r.click ? ` data-click="${esc(r.click)}" tabindex="0"` : '';
     const cls = r.cls ? ` class="${r.cls}"` : '';
     return `<tr${attrs}${cls}>${r.cells.map((cell, i) =>
-      `<td ${cols[i] && cols[i].n ? 'class="n"' : ''}>${cell}</td>`).join('')}</tr>`;
+      `<td class="${cols[i] && cols[i].n ? 'n' : ''}${cols[i] && cols[i].wide ? ' wide-only' : ''}">${cell}</td>`).join('')}</tr>`;
   }).join('');
   const t = `<table class="t"><thead>${head}</thead><tbody>${body}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table>`;
   return maxHeight ? `<div class="scroll" style="max-height:${maxHeight}">${t}</div>` : `<div class="scroll">${t}</div>`;
