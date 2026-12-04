@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=ad4d8aef8f';
-import * as C from '../chart.js?v=ad4d8aef8f';
-import * as U from '../ui.js?v=ad4d8aef8f';
-import { esc, icon } from '../icons.js?v=ad4d8aef8f';
-import { motif } from '../scenes.js?v=ad4d8aef8f';
-import * as M from '../calm.js?v=ad4d8aef8f';
+import * as F from '../fmt.js?v=3997416dc6';
+import * as C from '../chart.js?v=3997416dc6';
+import * as U from '../ui.js?v=3997416dc6';
+import { esc, icon } from '../icons.js?v=3997416dc6';
+import { motif } from '../scenes.js?v=3997416dc6';
+import * as M from '../calm.js?v=3997416dc6';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -255,7 +255,7 @@ export function home(ctx) {
     })) +
     panel({
       col: 12, title: `Every ${esc(ind.unit.one)}`,
-      note: `${book.length} ${esc(ind.unit.many)} \u00b7 ${esc(port.sizeLabel || 'Total')} ${fmtSize(total)} \u00b7 ${
+      note: `${countUnits(book.length, ind)} \u00b7 ${esc(port.sizeLabel || 'Total')} ${fmtSize(total)} \u00b7 ${
         esc(port.barLabel || 'Progress')} ${pctDone}% by size. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
         port.mark ? `, the tick is ${esc((port.markLabel || '').toLowerCase())}` : ''}${
         port.barNote ? `, ${esc(port.barNote)}` : ''}. Open any row for its arithmetic.`,
@@ -334,6 +334,9 @@ function bookTiles(book, ind, port, fmtSize, q) {
       <span class="bt-s">${fmtSize(x.size)} <em>${esc((port.sizeLabel || '').toLowerCase())}</em></span>
     </div>`; }).join('')}</div>`;
 }
+
+/* A second company often runs one unit: "1 campuses" (2026-12-04). */
+function countUnits(n, ind) { return `${n} ${esc(n === 1 ? ind.unit.one : ind.unit.many)}`; }
 
 function unitWords(ind) {
   const u = ind.unit || {};
@@ -546,7 +549,7 @@ export function units(ctx) {
     panel({
       col: 12,
       right: U.btn('Download', { act: 'export-units', ico: 'download', sm: true }),
-      title: hasWip ? 'The schedule' : `${rows.length} ${esc(ind.unit.many)}`,
+      title: hasWip ? 'The schedule' : countUnits(rows.length, ind),
       /* A school read by grade has no owner, no status worth a column and no
          grade column to repeat the row's own name (Matt: "im confused by the
          named under grades? what does that even mean"). */
@@ -567,7 +570,7 @@ export function units(ctx) {
       /* ⛔ A schedule without totals is a list. The figure a reader checks
          first is the bottom line, and making them add a column themselves is
          the difference between a report and a data dump. */
-      foot: hasWip ? '' : `${rows.length} ${esc(ind.unit.many)} as of ${esc(F.monthName(q.view.month, true))}.`,
+      foot: hasWip ? '' : `${countUnits(rows.length, ind)} as of ${esc(F.monthName(q.view.month, true))}.`,
     }) + `</div>`;
 }
 
@@ -1498,7 +1501,7 @@ export function grid(ctx) {
       ? `<b>${esc(bottom.name)}</b> ${gain(top) > 0 ? 'moved the other way' : 'slipped furthest'} (${span(bottom)}).`
       : gain(bottom) === 0 ? `Nothing went backwards: <b>${esc(bottom.name)}</b> held at <b>${esc(g.fmt(bottom.to))}</b>.`
         : `Nothing went backwards: the smallest gain was <b>${esc(bottom.name)}</b> (${span(bottom)}).`}
-      The spread across ${esc(ind.unit.many)} this month is <b>${g.isPct ? `${Math.round(spread)} points` : esc(g.fmt(spread))}</b>.`,
+      ${rows.length < 2 ? '' : `The spread across ${esc(ind.unit.many)} this month is <b>${g.isPct ? `${Math.round(spread)} points` : esc(g.fmt(spread))}</b>.`}`,
   }) + fresh() + `<div class="cm-ops-grid">` +
     /* Fifteen rows open at most, and the charts and the table name the eight
        that moved most (2026-11-17): with every unit listed three times the
@@ -1512,7 +1515,7 @@ export function grid(ctx) {
         body: hm(rows.slice(0, CAP)),
         fold: rows.length > CAP ? hm(rows.slice(CAP)) : '',
         foldLabel: `${rows.length - CAP} more ${esc(ind.unit.many)}`,
-        foot: `${rows.length} ${esc(ind.unit.many)} over ${months.length} months to
+        foot: `${countUnits(rows.length, ind)} over ${months.length} months to
           ${esc(F.monthName(months[months.length - 1], true))},
           ${F.num(rows.length * months.length)} readings.`,
       });
@@ -1747,7 +1750,10 @@ export function people(ctx) {
     eyebrow: 'Operations',
     title: name,
     motif: motif(ind.id, s.data.brand.palette),
-    answer: `<b>${owners.length}</b> people carry <b>${rows.length}</b> ${unitN} and
+    answer: owners.length === 1
+      ? `<b>${esc(most.name)}</b> carries <b>${countUnits(rows.length, ind)}</b> and
+      <b>${F.money(totalRev)}</b>, at <b>${F.pct(houseGm)}</b> margin.`
+      : `<b>${owners.length}</b> people carry <b>${rows.length}</b> ${unitN} and
       <b>${F.money(totalRev)}</b> between them, at <b>${F.pct(houseGm)}</b> margin.
       <b>${esc(most.name)}</b> carries the most at <b>${F.money(most.rev)}</b>, which is
       <b>${F.ratio(least.rev ? most.rev / least.rev : 0)}</b> what ${esc(least.name)} carries.
