@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=cb9cb4cfb3';
-import { Q, loadData } from './query.js?v=cb9cb4cfb3';
-import * as F from './fmt.js?v=cb9cb4cfb3';
-import * as C from './chart.js?v=cb9cb4cfb3';
-import * as U from './ui.js?v=cb9cb4cfb3';
-import { esc, icon, brandMark } from './icons.js?v=cb9cb4cfb3';
-import { financePages } from './pages/finance.js?v=cb9cb4cfb3';
-import { opsPages } from './pages/ops.js?v=cb9cb4cfb3';
-import { miscPages } from './pages/misc.js?v=cb9cb4cfb3';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=cb9cb4cfb3';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=cb9cb4cfb3';
-import * as Chooser from './chooser.js?v=cb9cb4cfb3';
-import * as World from './world.js?v=cb9cb4cfb3';
-import * as Gate from './gate.js?v=cb9cb4cfb3';
-import * as Site from './site.js?v=cb9cb4cfb3';
+import { Settings, paletteFrom } from './settings.js?v=c914608e76';
+import { Q, loadData } from './query.js?v=c914608e76';
+import * as F from './fmt.js?v=c914608e76';
+import * as C from './chart.js?v=c914608e76';
+import * as U from './ui.js?v=c914608e76';
+import { esc, icon, brandMark } from './icons.js?v=c914608e76';
+import { financePages } from './pages/finance.js?v=c914608e76';
+import { opsPages } from './pages/ops.js?v=c914608e76';
+import { miscPages } from './pages/misc.js?v=c914608e76';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=c914608e76';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=c914608e76';
+import * as Chooser from './chooser.js?v=c914608e76';
+import * as World from './world.js?v=c914608e76';
+import * as Gate from './gate.js?v=c914608e76';
+import * as Site from './site.js?v=c914608e76';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1316,7 +1316,7 @@ function printPack(id) {
       ${q.view.month > q.closed
       ? 'This pack includes a month that is not yet signed off, and says so on every figure.'
       : 'Every figure in this pack comes from signed-off months.'}</p>
-    <h2>Profit &amp; loss</h2>
+    <h2>${esc(s.pageName('fin-pl'))}</h2>
     <table><thead><tr><th>Line</th><th class="n">Amount</th><th class="n">Of revenue</th></tr></thead>
       <tbody>${plRows}</tbody></table>
     <h2>Balance sheet <small>as of ${esc(F.monthName(q.view.month, true))}</small></h2>
@@ -1343,7 +1343,7 @@ function exportPack(id) {
   const rows = [[`${s.data.company} — ${id} pack`],
     [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
     [`Signed off through`, q.closed], [],
-    ['Profit & loss', 'Amount', 'Of revenue']];
+    [s.pageName('fin-pl'), 'Amount', 'Of revenue']];
   const rev = q.sum('rev', w) || 1;
   for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
   rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
