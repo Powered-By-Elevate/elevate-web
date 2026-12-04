@@ -369,3 +369,11 @@
   text-shadow: 0 1px 2px rgba(0, 18, 28, .6), 0 0 16px rgba(0, 18, 28, .45);
 }
 @media (max-width: 640px) { .bx-hero .cm-src, .bx-hero .cm-stamp { color: #fff; } }
+/* On a phone the hero's two small lines sit on the photograph's busiest part. A shadow was
+   not enough for three readers, so each gets its own dark plate. */
+@media (max-width: 640px) {
+  .bx-hero .cm-src, .bx-hero .cm-stamp {
+    background: rgba(0, 24, 36, .55); padding: 6px 10px; border-radius: 10px; width: fit-content;
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  }
+}

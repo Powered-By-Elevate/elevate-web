@@ -2,9 +2,9 @@
    tables. Pages compose these rather than writing markup, so every page in
    every industry carries the same material. */
 
-import { esc, icon } from './icons.js?v=c914608e76';
-import { spark } from './chart.js?v=c914608e76';
-import * as F from './fmt.js?v=c914608e76';
+import { esc, icon } from './icons.js?v=ad4d8aef8f';
+import { spark } from './chart.js?v=ad4d8aef8f';
+import * as F from './fmt.js?v=ad4d8aef8f';
 
 export function verdict({ title, body, figs = [] }) {
   return `<section class="verdict">

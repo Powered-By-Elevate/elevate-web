@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=c914608e76';
-import { mix } from './color.js?v=c914608e76';
+import { esc, hash } from './icons.js?v=ad4d8aef8f';
+import { mix } from './color.js?v=ad4d8aef8f';
 
 /* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
    drawn it again at the width its panel gave it, which is what keeps text one size.
@@ -505,7 +505,7 @@ function bars(opts) {
       const gt = Math.min(y(overlay[i]), y(0)), gh = Math.max(1.5, Math.abs(y(overlay[i]) - y(0)));
       svg += `<rect x="${(bx - w * 0.09).toFixed(1)}" y="${gt.toFixed(1)}"
         width="${(w * 1.18).toFixed(1)}" height="${gh.toFixed(1)}"
-        fill="var(--ink-faint)" opacity=".34" rx="2"/>`;
+        style="fill:var(--ghost-fill, var(--ink-faint));opacity:var(--ghost-op, .34)" rx="2"/>`;
     }
     svg += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"
       fill="${v < 0 ? negColor : c}" rx="2"/>`;
@@ -533,7 +533,7 @@ function bars(opts) {
   if (overlay) {
     svg += `<div class="chart-legend"><span><i style="background:${c}"></i>${esc(name)}</span>
       <span><i style="${ghost
-        ? 'background:var(--ink-faint);opacity:.45'
+        ? 'background:var(--ghost-fill, var(--ink-faint));opacity:var(--ghost-op-key, .45)'
         : 'background:var(--ink);height:3px;border-radius:2px'}"></i>${esc(overlayName)}</span></div>`;
   }
   return svg;

@@ -2458,3 +2458,15 @@ body.embedded { --fit: 1; }
 /* A column a phone can do without (U.table col `wide`): the owner scorecard ran two columns
    past a 390px screen and had to be swiped (2026-12-04). */
 @media (max-width: 560px) { table.t .wide-only { display: none; } }
+/* On a phone a table gives up padding before it gives up a column. Five tables ran past a
+   390px screen with their last column cut mid-word (2026-12-04). */
+@media (max-width: 560px) {
+  /* every look sets its own table padding after this file, so these have to win */
+  table.t th, table.t td { padding: 8px 4px !important; font-size: 12.5px !important; }
+  table.t th { white-space: normal; font-size: 9.5px !important; letter-spacing: .02em !important; }
+  table.t td:first-child, table.t th:first-child { padding-left: 0 !important; }
+  table.t td:last-child, table.t th:last-child { padding-right: 0 !important; }
+}
+/* In dark the plan bar behind an actual was dark grey on a dark card and could not be seen,
+   under a sentence that pointed at it (2026-12-04). */
+:root[data-theme="dark"] { --ghost-fill: #a9bfd2; --ghost-op: .36; --ghost-op-key: .6; }

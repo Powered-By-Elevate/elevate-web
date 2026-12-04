@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=c914608e76';
-import * as C from '../chart.js?v=c914608e76';
-import * as U from '../ui.js?v=c914608e76';
-import * as M from '../calm.js?v=c914608e76';
-import { flags } from './ops.js?v=c914608e76';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=c914608e76';
-import { scene, motif } from '../scenes.js?v=c914608e76';
+import * as F from '../fmt.js?v=ad4d8aef8f';
+import * as C from '../chart.js?v=ad4d8aef8f';
+import * as U from '../ui.js?v=ad4d8aef8f';
+import * as M from '../calm.js?v=ad4d8aef8f';
+import { flags } from './ops.js?v=ad4d8aef8f';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=ad4d8aef8f';
+import { scene, motif } from '../scenes.js?v=ad4d8aef8f';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -397,7 +397,7 @@ export function pipeline(ctx) {
   });
   const stuck = M.section({
     title: 'What has stopped moving', src: crm,
-    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days, the oldest first.`,
+    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days. The slowest are below, the oldest first.`,
     body: `<div class="cm-tasks">${ageRows.map(r => `<div class="cm-task is-static">
       ${U.statusTag(`${r.age} days`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
       <span class="t"><b>${esc(r.name)}</b><span>${esc(r.stage)} · ${F.money(r.value)}</span></span>
@@ -461,7 +461,7 @@ export function docs(ctx) {
   const by = ctx.docsBy === 'unit' ? 'unit' : 'type';
   const at = String(ctx.docsAt || '');
   const [first, second] = at ? at.split('/') : [null, null];
-  const unitName = id => id === '~' ? 'Company'
+  const unitName = id => id === '~' ? s.entityWord.One
     : ((q.units.find(u => u.id === id) || {}).short
       || (folders.find(f => f.unit === id) || {}).unitName || id);
 
