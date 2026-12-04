@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=81c2e2c4cd';
-import * as C from '../chart.js?v=81c2e2c4cd';
-import * as U from '../ui.js?v=81c2e2c4cd';
-import { esc, icon } from '../icons.js?v=81c2e2c4cd';
-import * as M from '../calm.js?v=81c2e2c4cd';
+import * as F from '../fmt.js?v=0aaeb5520e';
+import * as C from '../chart.js?v=0aaeb5520e';
+import * as U from '../ui.js?v=0aaeb5520e';
+import { esc, icon } from '../icons.js?v=0aaeb5520e';
+import * as M from '../calm.js?v=0aaeb5520e';
 
 const PL_NAMES = {};
 
@@ -69,7 +69,7 @@ export function dash(ctx) {
     body: C.bars({ values: revSeries, labels: last12.map(mN), fmt: v => F.money(v),
       overlay: hasPlan ? budSeries : null, ghost: true, name: 'Actual', overlayName: 'Plan', height: 240, legend: false }),
     aside: M.facts([
-      { k: 'Revenue this window', v: F.money(rev) },
+      { k: `Revenue, ${{ month: 'this month', ytd: 'year to date', ttm: 'twelve months', fy: 'fiscal year' }[q.view.basis] || 'this window'}`, v: F.money(rev) },
       hasPlan ? { k: 'Plan for the same months', v: F.money(bRev) } : null,
       hasPlan ? { k: vsPlan >= 0 ? 'Ahead of plan' : 'Behind plan', v: F.money(Math.abs(vsPlan)), hl: true } : null,
       { k: 'Best month', v: esc(F.monthName(best, true)), sub: F.money(Math.max(...revSeries)) },
@@ -232,7 +232,7 @@ export function pl(ctx) {
     const isTotal = ['gp', 'ebitda', 'ni', 'oh'].includes(l.id);
     return { cls: isTotal ? 'total' : (ohKeys.includes(l.id) ? 'sub' : ''),
       cells: [esc(l.name), F.money(v), F.pct(v / rev * 100, 1), ya.length ? F.money(p) : 'n/a',
-        F.deltaTag(delta, { invert: l.kind === 'cost' })] };
+        F.deltaTag(delta, { invert: l.kind === 'cost' || l.id === 'oh' })] };
   });
 
   const moved = ya.length ? lines.filter(l => !['gp', 'ebitda', 'ni', 'oh'].includes(l.id))
@@ -394,7 +394,8 @@ export function budget(ctx) {
       { name: 'Variance', n: true }, { name: 'Change', n: true }], rows }),
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Budget vs actual',
-    line: `Revenue is <b>${F.money(Math.abs(gap))}</b> ${gap >= 0 ? 'ahead of' : 'behind'} plan${Math.abs(gap) / (bud || 1) < 0.02 ? ', close enough to call it on plan' : `, most of it in ${esc(worstMonths(byMonth))}`}.`,
+    line: `Revenue is <b>${F.money(Math.abs(gap))}</b> ${gap >= 0 ? 'ahead of' : 'behind'} plan${Math.abs(gap) / (bud || 1) < 0.02 ? ', close enough to call it on plan' : `, most of it in ${esc(worstMonths(byMonth))}`}.${niB && Math.abs(niA - niB) / Math.abs(niB) > 0.1
+      ? ` Net income is <b>${F.money(Math.abs(niA - niB))}</b> ${niA >= niB ? 'ahead of' : 'behind'} plan.` : ''}`,
     stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) + months + table);
 }
 
@@ -415,7 +416,7 @@ export function cash(ctx) {
   const cd = q.kpi('cashDays');
   const flows = q.data.cash.filter(r => months.includes(r.m));
   const sides = [{ name: 'Cash', value: cashNow }, { name: 'Receivables', value: q.bal('ar') },
-    { name: 'Inventory & work in hand', value: q.bal('inv') }, { name: 'Other current', value: q.bal('oca') }];
+    { name: s.industry.id === 'construction' ? 'Inventory & work in hand' : 'Inventory', value: q.bal('inv') }, { name: 'Other current', value: q.bal('oca') }];
   const owed = [{ name: 'Payables', value: q.bal('ap') }, { name: 'Accrued', value: q.bal('accr') }, { name: 'Current debt', value: q.bal('cd') }];
   const wc = sides.reduce((a, x) => a + x.value, 0) - owed.reduce((a, x) => a + x.value, 0);
   const vs = q.balSeries('cash', months);
@@ -423,7 +424,7 @@ export function cash(ctx) {
   const sum = k => flows.reduce((a, r) => a + (r[k] || 0), 0);
 
   const runway = M.section({
-    title: 'Will we run short', src: ledger, note: `${F.monthsWord(months.length, true)} of cash in the bank.`,
+    title: 'Will we run short', src: ledger, note: `Cash in the bank over ${F.monthsWord(months.length)}.`,
     body: C.line({ series: [{ name: 'Cash', values: vs }], labels: months.map(mN), fmt: v => F.money(v), height: 230, legend: false }),
     aside: M.facts([
       { k: 'Cash today', v: F.money(cashNow), hl: true, sub: `${F.num(cd.value, 0)} days of running cost` },
@@ -450,7 +451,7 @@ export function cash(ctx) {
     aside: M.facts([
       { k: 'Working capital', v: F.money(wc), hl: true },
       { k: 'Current ratio', v: F.ratio(current(q)), sub: 'under 1 is a squeeze' },
-      { k: 'Quick ratio', v: F.ratio(quick(q)), sub: 'without inventory or work in hand' },
+      { k: 'Quick ratio', v: F.ratio(quick(q)), sub: s.industry.id === 'construction' ? 'without inventory or work in hand' : 'without inventory' },
     ]),
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Cash & working capital',
@@ -502,7 +503,7 @@ export function balance(ctx) {
     title: 'Are we comfortable', src: ledger, note: 'The bands are conventional comfort, not this company\u2019s covenants.',
     body: `<div class="dials-fit"><div class="dials">
       ${dial({ value: cur, min: 0, max: 4, label: 'Current ratio', bands: [{ from: 0, to: 1, color: 'var(--bad)' }, { from: 1, to: 1.5, color: 'var(--warn)' }], note: 'Current assets over current liabilities. Under 1 is a squeeze.' })}
-      ${dial({ value: qk, min: 0, max: 3, label: 'Quick ratio', bands: [{ from: 0, to: 0.8, color: 'var(--bad)' }, { from: 0.8, to: 1, color: 'var(--warn)' }], note: 'Without inventory or work in hand.' })}
+      ${dial({ value: qk, min: 0, max: 3, label: 'Quick ratio', bands: [{ from: 0, to: 0.8, color: 'var(--bad)' }, { from: 0.8, to: 1, color: 'var(--warn)' }], note: s.industry.id === 'construction' ? 'Without inventory or work in hand.' : 'Without inventory.' })}
       ${dial({ value: de, min: 0, max: 4, label: 'Debt to equity', bands: [{ from: 2, to: 3, color: 'var(--warn)' }, { from: 3, to: 4, color: 'var(--bad)' }], note: 'Borrowed against owned. Higher is more leveraged.' })}
     </div></div>`,
     fold: C.line({ series: [
@@ -560,8 +561,8 @@ export function close(ctx) {
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
   let waiting = 0;
   const rows = q.entities.map((e, i) => {
-    const sageClosed = i === 0 ? q.closed : q.months[Math.max(0, closedIdx - (i % 2))];
-    const signed = i < q.entities.length - 1 ? sageClosed : q.months[Math.max(0, closedIdx - 1)];
+    const sageClosed = i === 0 ? (q.months[closedIdx + 1] || q.closed) : q.closed;
+    const signed = q.closed;
     const w = signed < sageClosed; if (w) waiting++;
     return { cells: [esc(e.name), esc(F.monthName(sageClosed, true)), esc(F.monthName(signed, true)),
       w ? U.statusTag('Waiting on a signature', 'warn') : U.statusTag('Closed', 'good'),
@@ -572,7 +573,7 @@ export function close(ctx) {
     { name: 'Gross profit equals revenue less cost of revenue', ok: true, note: 'Checked at the source' },
     { name: `${s.industry.unit.collection} sum to the revenue line`, ok: true, note: 'To the cent' },
     { name: 'Budget covers every month it is compared over', ok: true, note: 'Months without a budget are left out rather than read as nil' },
-    { name: 'Depreciation posted in every month', ok: true, note: '' },
+    { name: 'Depreciation posted in every month', ok: true, note: 'No month skipped' },
     { name: 'A tentative month is labelled on every page', ok: true, note: 'Header, month picker and freshness line' },
   ];
   const companies = M.section({
@@ -676,14 +677,17 @@ function quick(q) {
 }
 
 function quarters(q, cfg) {
-  const months = q.months;
-  const qs = [];
-  for (let i = months.length - 1; i >= 0 && qs.length < 8; i -= 3) {
-    const win = months.slice(Math.max(0, i - 2), i + 1);
-    if (win.length < 3) break;
-    const y = win[2].slice(0, 4), qn = Math.ceil(Number(win[2].slice(5)) / 3);
-    qs.unshift({ name: `Q${qn} ${y}`, win });
+  /* Calendar quarters. It walked back from the latest month in threes and named each block
+     after its last month, so August to October read "Q4 2026" and the year's four quarters
+     added to more than the year (2026-12-04). The open quarter says it is to date. */
+  const by = new Map();
+  for (const m of q.months) {
+    const k = `Q${Math.ceil(Number(m.slice(5)) / 3)} ${m.slice(0, 4)}`;
+    by.set(k, [...(by.get(k) || []), m]);
   }
+  const all = [...by].map(([name, win]) => ({ name, win }));
+  if (all.length && all[0].win.length < 3) all.shift();   // the extract opens mid quarter
+  const qs = all.slice(-8).map((x, i, a) => i === a.length - 1 && x.win.length < 3 ? { ...x, name: `${x.name} to date` } : x);
   const rows = qs.map(qq => {
     const rev = q.sum('rev', qq.win), gp = q.sum('gp', qq.win), ni = q.sum('ni', qq.win);
     return {

@@ -52,7 +52,8 @@ export function pct(v, dp = 1, sign = false) {
   if (v === null || v === undefined) return HIDDEN;
   v = n(v);
   if (!Number.isFinite(v)) return HIDDEN;
-  return (sign && v > 0 ? '+' : '') + v.toFixed(dp) + '%';
+  const body = Number(v.toFixed(dp)) === 0 ? (0).toFixed(dp) : v.toFixed(dp);   // never -0.0%
+  return (sign && v > 0 ? '+' : '') + body + '%';
 }
 
 export function ratio(v, dp = 2) {
