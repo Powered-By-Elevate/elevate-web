@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=3997416dc6';
-import * as C from '../chart.js?v=3997416dc6';
-import * as U from '../ui.js?v=3997416dc6';
-import { esc, icon } from '../icons.js?v=3997416dc6';
-import * as M from '../calm.js?v=3997416dc6';
+import * as F from '../fmt.js?v=d87f5a8f68';
+import * as C from '../chart.js?v=d87f5a8f68';
+import * as U from '../ui.js?v=d87f5a8f68';
+import { esc, icon } from '../icons.js?v=d87f5a8f68';
+import * as M from '../calm.js?v=d87f5a8f68';
 
 /* Line names by id, read fresh: they belong to the industry in view (settings.js `statement`). */
 function plNames(s) {
@@ -341,6 +341,23 @@ export function margin(ctx) {
       { name: `${s.totals.ebitda} margin`, values: q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ebitda', [m]) / r * 100 : null; }) },
     ], labels: q.months.map(mN), fmt: v => F.pct(v, 0), height: 230, zeroBase: false }),
   });
+
+  /* An organization whose units are other companies' projects does not earn a margin on each one,
+     so ranking them would put invented margins against real names. `trendOnly` keeps the page to
+     the organization's own margin over time (OneSpartanburg, 2026-12-04). */
+  if (ind.pages && ind.pages['fin-margin'] && ind.pages['fin-margin'].trendOnly) {
+    const rv = q.sum('rev', w), gmNow = rv ? (rv - q.sum('cor', w)) / rv * 100 : 0, ebNow = rv ? q.sum('ebitda', w) / rv * 100 : 0;
+    const gms = gmSeries.filter(v => v !== null);
+    return M.page(M.head({ eyebrow: 'Finance', title,
+      line: `${esc(s.totals.gm)} is <b>${F.pct(gmNow)}</b> over the ${esc(F.monthsWord(w.length).toLowerCase())} in view, and <b>${F.pct(ebNow)}</b> is left after overhead.`,
+      stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) +
+      `<div class="cm-strip">${U.strip([
+        { label: s.totals.gm, value: F.pct(gmNow), note: 'in view, before overhead' },
+        { label: `${s.totals.ebitda} margin`, value: F.pct(ebNow), note: 'in view, after overhead' },
+        { label: 'Highest month', value: F.pct(Math.max(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+        { label: 'Lowest month', value: F.pct(Math.min(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+      ])}</div>` + trend);
+  }
 
   return M.page(M.head({ eyebrow: 'Finance', title,
     line: `<b>${esc(best.u.name)}</b> carries the margin at <b>${F.pct(best.gm)}</b>, and <b>${esc(worst.u.name)}</b> drags it at <b>${F.pct(worst.gm)}</b>.`,

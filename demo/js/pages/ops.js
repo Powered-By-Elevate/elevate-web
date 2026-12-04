@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=3997416dc6';
-import * as C from '../chart.js?v=3997416dc6';
-import * as U from '../ui.js?v=3997416dc6';
-import { esc, icon } from '../icons.js?v=3997416dc6';
-import { motif } from '../scenes.js?v=3997416dc6';
-import * as M from '../calm.js?v=3997416dc6';
+import * as F from '../fmt.js?v=d87f5a8f68';
+import * as C from '../chart.js?v=d87f5a8f68';
+import * as U from '../ui.js?v=d87f5a8f68';
+import { esc, icon } from '../icons.js?v=d87f5a8f68';
+import { motif } from '../scenes.js?v=d87f5a8f68';
+import * as M from '../calm.js?v=d87f5a8f68';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -429,20 +429,31 @@ export function flags(q, rows, ind) {
           (f.sales || 0) * (f.food - 31) / 100);
       }
     } else if (ind.id === 'industrial') {
-      if (f.oee && f.oee < 62) add('Downtime', 'bad', `OEE of <b>${F.pct(f.oee)}</b>, with
-        <b>${F.num((f.hoursAvl || 0) - (f.hoursRun || 0), 0)}</b> hours lost`,
-        ((f.hoursAvl || 0) - (f.hoursRun || 0)) * (f.ratePerHour || 0));
-      else if (f.produced && f.scrap / f.produced > 0.04) {
-        add('Scrap', 'warn', `scrap at <b>${F.pct(f.scrap / f.produced * 100)}</b>`);
+      /* ⛔ EVERY RULE CARRIES ITS MONEY (2026-12-04). Downtime multiplied by a fact no line
+         has (`ratePerHour`), and scrap and both freight rules carried nothing, so two
+         industries listed open problems under "At stake: None". Each is worth what the
+         figure costs past the edge of its own band, the way the other rules are. */
+      if (f.oee && f.oee < 62) {
+        const short = (f.rev || 0) * (62 - f.oee) / f.oee;   // what the line would have made at 62%
+        add('Downtime', 'bad', `OEE of <b>${F.pct(f.oee)}</b>, with
+          <b>${F.num((f.hoursAvl || 0) - (f.hoursRun || 0), 0)}</b> hours lost, about
+          <b>${F.money(short)}</b> of output short of a 62% month`, short);
+      } else if (f.produced && f.scrap / f.produced > 0.04) {
+        const over = (f.rev || 0) * (f.scrap / f.produced - 0.04);
+        add('Scrap', 'warn', `scrap at <b>${F.pct(f.scrap / f.produced * 100)}</b>, about
+          <b>${F.money(over)}</b> of output over the 4% line`, over);
       }
     } else if (ind.id === 'logistics') {
       const rpm = f.miles ? f.linehaul / f.miles : 0;
       const cpm = f.miles ? (f.fuel + f.maint) / f.miles : 0;
       if (rpm && cpm / rpm > 0.42) {
+        const over = f.fuel + f.maint - 0.42 * f.linehaul;
         add('Cost per mile', 'bad', `fuel and maintenance are <b>${F.pct(cpm / rpm * 100, 0)}</b>
-          of the revenue the truck earns`);
+          of the revenue the truck earns, <b>${F.money(over)}</b> over the 42% line this month`, over);
       } else if (f.onTime && f.onTime < 90) {
-        add('Service', 'warn', `on time <b>${F.pct(f.onTime)}</b>`);
+        const late = (f.linehaul || 0) * (90 - f.onTime) / 100;
+        add('Service', 'warn', `on time <b>${F.pct(f.onTime)}</b>, about <b>${F.money(late)}</b>
+          of freight delivered late past the 90% line`, late);
       }
     } else if (ind.id === 'tech') {
       if (f.arr && f.churn / f.arr > 0.014) {
@@ -1641,9 +1652,9 @@ export function watch(ctx) {
       : found.length ? 'Every line is marked done or snoozed.'
         : `Every ${esc(ind.unit.one)} is inside its band this month.` }) +
     M.figures([
-      { label: 'Open', value: String(open.length), sub: 'lines not done or snoozed' },
+      { label: 'Open', value: String(open.length), sub: `${open.length === 1 ? 'line' : 'lines'} not done or snoozed` },
       { label: 'Serious', value: String(open.filter(f => f.kind === 'bad').length), sub: 'marked red' },
-      { label: 'At stake', value: openValue > 0 ? F.money(openValue) : 'None', sub: 'on the open lines' },
+      { label: 'At stake', value: open.length ? F.money(openValue) : 'None', sub: open.length ? 'on the open lines' : 'nothing is open' },
       { label: 'Clear', value: String(rows.length - found.length), sub: `${esc(ind.unit.many)} in band` },
     ]) + `<div class="cm-ops-grid">` +
     panel({
