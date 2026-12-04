@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=93d108965a';
-import * as C from '../chart.js?v=93d108965a';
-import * as U from '../ui.js?v=93d108965a';
-import { esc, icon } from '../icons.js?v=93d108965a';
-import { motif } from '../scenes.js?v=93d108965a';
-import * as M from '../calm.js?v=93d108965a';
+import * as F from '../fmt.js?v=ee49532b24';
+import * as C from '../chart.js?v=ee49532b24';
+import * as U from '../ui.js?v=ee49532b24';
+import { esc, icon } from '../icons.js?v=ee49532b24';
+import { motif } from '../scenes.js?v=ee49532b24';
+import * as M from '../calm.js?v=ee49532b24';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -57,7 +57,7 @@ const COLUMNS = {
     { name: 'Billed', n: true, get: r => F.money(r.f.billed) },
     { name: 'Over / under', n: true, get: r => {
       const v = (r.f.billed || 0) - (r.f.earned || 0);
-      return `<span class="delta ${v >= 0 ? 'up' : 'down'}">${F.money(v, { sign: true })}</span>`;
+      return Math.abs(v) < 0.5 ? '\u2014' : `<span class="delta ${v > 0 ? 'up' : 'down'}">${F.money(v, { sign: true })}</span>`;
     } },
     { name: 'Complete', n: true, get: r => bar(r.f.pct, 100, F.pct(r.f.pct, 0)) },
     /* the figure is the projected finish LESS the estimate, so the head says so (it read "Cost at completion" over +$17) */
@@ -696,20 +696,6 @@ function backlog(ctx) {
     }),
     foot: `${rows.filter(r => (r.f.pct || 0) >= 80).length} of ${rows.length} open contracts are
       past 80% complete.`,
-  }) + panel({
-    col: 12, ico: 'scale', title: 'Billing against work done',
-    note: 'To the right is billed ahead of the work, to the left is work done and not yet invoiced.',
-    body: C.hbars({
-      rows: all.map(r => ({
-        name: r.short || r.name, value: (r.f.billed || 0) - (r.f.earned || 0),
-      })).sort((a, b) => a.value - b.value),
-      fmt: v => F.money(v),
-    }),
-    foot: (() => {
-      const under = all.map(r => (r.f.billed || 0) - (r.f.earned || 0)).filter(v => v < 0);
-      return `${under.length} ${under.length === 1 ? 'contract carries' : 'contracts carry'}
-        ${F.money(Math.abs(under.reduce((a, v) => a + v, 0)))} of work done and not yet invoiced.`;
-    })(),
   });
 }
 
@@ -1787,7 +1773,7 @@ export function people(ctx) {
     }) +
 
     panel({
-      col: 7, ico: 'bars', title: 'Load against margin',
+      col: 12, ico: 'bars', title: 'Load against margin',
       note: 'Across is what they carry, up is the margin it earns. The line is the house margin, so anyone below it is carrying work that pays less than the company average.',
       body: C.scatter({
         points: withGm.map(o => ({ x: o.rev, y: o.gm, name: o.name })),
@@ -1795,21 +1781,6 @@ export function people(ctx) {
         xLabel: 'Revenue over the window', yLabel: 'Margin',
         rule: houseGm, ruleLabel: `house ${houseGm.toFixed(1)}%`, height: 280,
       }),
-      foot: `House margin is ${F.pct(houseGm)}.`,
-    }) +
-
-    panel({
-      col: 5, ico: 'list', title: 'Load',
-      note: 'The mark is the average, so a bar short of it is carrying less than its share.',
-      body: C.hbars({
-        rows: owners.map(o => ({
-          name: o.name, value: o.rev, mark: avg,
-          note: `${o.units} ${o.units === 1 ? ind.unit.one : ind.unit.many}`,
-          color: o.flags ? 'var(--warn)' : 'var(--accent)',
-        })),
-        fmt: v => F.money(v), stacked: true,
-      }),
-      foot: `Amber marks someone with at least one flagged ${unit1}.`,
     }) + `</div>`;
 }
 

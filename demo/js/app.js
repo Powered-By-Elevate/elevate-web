@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=93d108965a';
-import { Q, loadData } from './query.js?v=93d108965a';
-import * as F from './fmt.js?v=93d108965a';
-import * as C from './chart.js?v=93d108965a';
-import * as U from './ui.js?v=93d108965a';
-import { esc, icon, brandMark } from './icons.js?v=93d108965a';
-import { financePages } from './pages/finance.js?v=93d108965a';
-import { opsPages } from './pages/ops.js?v=93d108965a';
-import { miscPages } from './pages/misc.js?v=93d108965a';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=93d108965a';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=93d108965a';
-import * as Chooser from './chooser.js?v=93d108965a';
-import * as World from './world.js?v=93d108965a';
-import * as Gate from './gate.js?v=93d108965a';
-import * as Site from './site.js?v=93d108965a';
+import { Settings, paletteFrom } from './settings.js?v=ee49532b24';
+import { Q, loadData } from './query.js?v=ee49532b24';
+import * as F from './fmt.js?v=ee49532b24';
+import * as C from './chart.js?v=ee49532b24';
+import * as U from './ui.js?v=ee49532b24';
+import { esc, icon, brandMark } from './icons.js?v=ee49532b24';
+import { financePages } from './pages/finance.js?v=ee49532b24';
+import { opsPages } from './pages/ops.js?v=ee49532b24';
+import { miscPages } from './pages/misc.js?v=ee49532b24';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=ee49532b24';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=ee49532b24';
+import * as Chooser from './chooser.js?v=ee49532b24';
+import * as World from './world.js?v=ee49532b24';
+import * as Gate from './gate.js?v=ee49532b24';
+import * as Site from './site.js?v=ee49532b24';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -390,7 +390,11 @@ function sourceLine(page) {
     return on.length ? `From ${esc(on.join(' · '))}, read only.` : '';
   }
   if (mod === 'docs') {
-    return `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
+    /* An index over a connected store copies nothing, and the page said both that and
+       "stored and filed here" (2026-12-04). Stored here only when nothing is connected. */
+    const on = app.s.connectedIn('docs').map(k => k.name);
+    return on.length ? `Indexed from ${esc(on.join(' \u00b7 '))}. The files stay where they are.`
+      : `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
   }
   const cats = SOURCE_CATS[mod];
   if (!cats) return '';
