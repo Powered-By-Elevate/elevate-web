@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=c914608e76';
-import * as Safe from './safe.js?v=c914608e76';
+import { brandVars } from './color.js?v=ad4d8aef8f';
+import * as Safe from './safe.js?v=ad4d8aef8f';
 
 const KEY = 'hub.settings.v2';
 
@@ -15,6 +15,13 @@ export const SERIES_FALLBACK = {
   light: ['#2B7CC4', '#B87D0C', '#0093A1', '#8B5CD6', '#C2408B', '#A2551F'],
   dark: ['#4A93D6', '#C08611', '#00A8BA', '#8A63D4', '#D9548C', '#B8642A'],
 };
+
+/* What a legal entity is called in an industry (config "entity": { one, many }). A school
+   network is two organizations, not two companies (2026-12-04). */
+export function entityWord(ind) {
+  const e = (ind && ind.entity) || {}, one = e.one || 'company';
+  return { one, many: e.many || 'companies', One: one[0].toUpperCase() + one.slice(1) };
+}
 
 export class Settings {
   constructor(cfg) {
@@ -235,6 +242,8 @@ export class Settings {
   pageName(id) {
     return ((this.industry.pages || {})[id] || {}).name || this.cfg.product.pages[id].name;
   }
+
+  get entityWord() { return entityWord(this.industry); }
 
   get role() {
     return this.data.roles.find(r => r.id === this.data.role) || this.data.roles[0];
