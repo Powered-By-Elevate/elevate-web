@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=0aaeb5520e';
-import * as C from '../chart.js?v=0aaeb5520e';
-import * as U from '../ui.js?v=0aaeb5520e';
-import * as M from '../calm.js?v=0aaeb5520e';
-import { flags } from './ops.js?v=0aaeb5520e';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=0aaeb5520e';
-import { scene, motif } from '../scenes.js?v=0aaeb5520e';
+import * as F from '../fmt.js?v=be77e61fbf';
+import * as C from '../chart.js?v=be77e61fbf';
+import * as U from '../ui.js?v=be77e61fbf';
+import * as M from '../calm.js?v=be77e61fbf';
+import { flags } from './ops.js?v=be77e61fbf';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=be77e61fbf';
+import { scene, motif } from '../scenes.js?v=be77e61fbf';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -308,9 +308,16 @@ export function pipeline(ctx) {
      organisation uses is that under 3x is thin. The page states the rule it is
      judging by rather than colouring a number and leaving the reader to
      guess. */
-  const w = q.window();
+  /* The plan is for the year, so what is booked against it is the year to date
+     whatever window the top bar last held: the switch is greyed on this page. */
+  const w = q.window('ytd');
+  /* What this company chases, in its own word (config "pursuit"): accounts, bids,
+     deals. Builders and anyone unnamed keep "pursuits". */
+  const named = s.industry.pursuit, noun = named || { one: 'pursuit', many: 'pursuits' };
+  const title = ((s.industry.pages || {})['pipeline-home'] || {}).name || 'Pipeline';
   /* A pipeline measured in something other than the company's own revenue
-     (an economic developer's capital investment) books what it won. */
+     (an economic developer's capital investment, a retailer's new accounts)
+     books what it won. */
   const inW = new Set(w);
   const booked = p.booked === 'won'
     ? (p.closed || []).filter(c => c.won && inW.has(c.m)).reduce((a, c) => a + c.value, 0)
@@ -337,15 +344,6 @@ export function pipeline(ctx) {
   });
   const widest = Math.max(1, ...byStage.map(x => x.value));
 
-  const verdictBody = coverage === null
-    ? `The plan is already covered by booked work, so everything in the pipeline
-       is upside rather than cover.`
-    : `<b>${F.money(total)}</b> of open opportunity stands against a
-       <b>${F.money(gap)}</b> gap to the plan, which is
-       <b>${coverage.toFixed(1)}×</b> coverage.
-       ${thin ? 'That is under the 3× a pipeline usually needs to land a plan, so this is thin.'
-      : 'That is at or above the 3× a pipeline usually needs to land a plan.'}`;
-
   const ageRows = p.rows.slice().sort((a, b) => b.age - a.age).slice(0, 5);
   /* a profile may name where its pipeline lives (a tourism office's group
      leads are in its sales CRM, not the first marketing tool in the list) */
@@ -364,15 +362,15 @@ export function pipeline(ctx) {
      the plan. The funnel is the picture, coverage sits beside it, and the
      stalled pursuits, the owners and the full list follow, each its own block. */
   const figs = M.figures([
-    { label: 'Open opportunity', value: F.money(total), sub: `<b>${p.rows.length}</b> pursuits` },
+    { label: 'Open opportunity', value: F.money(total), sub: `<b>${p.rows.length}</b> ${noun.many}` },
     { label: 'Weighted', value: F.money(weighted), sub: 'by stage' },
     { label: 'Coverage', value: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`,
-      sub: coverage === null ? 'plan already covered by booked work' : thin ? '<b class="cm-down">thin</b>, under the usual 3×' : 'at or above the usual 3×' },
+      sub: coverage === null ? (named ? `plan for new ${noun.many} already met` : 'plan already covered by booked work') : thin ? '<b class="cm-down">thin</b>, under the usual 3×' : 'at or above the usual 3×' },
     { label: 'Win rate', value: winRate === null ? 'n/a' : F.pct(winRate, 0), sub: `<b>${won.length}</b> of ${closed.length} closed` },
   ]);
   const funnel = M.section({
     title: 'Is there enough to land the plan', src: crm,
-    note: 'Each stage is its open value. The step down from one to the next is where work is lost.',
+    note: `Each stage is its open value. The step down from one to the next is where ${named ? noun.many + ' are' : 'work is'} lost.`,
     body: `<div class="fun">${byStage.map((st, i) => {
       const prev = byStage[i - 1];
       const drop = prev && prev.value ? (1 - st.value / prev.value) * 100 : null;
@@ -384,15 +382,15 @@ export function pipeline(ctx) {
           : `<i class="${drop > 55 ? 'down' : ''}">${drop > 0 ? '−' : '+'}${Math.abs(drop).toFixed(0)}%</i>`}</span></div>`;
     }).join('')}</div>`,
     aside: M.facts([
-      { k: 'Plan for the year', v: F.money(target) },
-      { k: 'Booked so far', v: F.money(booked) },
+      { k: named ? 'New business plan' : 'Plan for the year', v: F.money(target), sub: named ? 'for the year, not total revenue' : '' },
+      { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked) },
       { k: 'Gap to plan', v: F.money(gap), hl: true },
       { k: 'Open against the gap', v: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`, sub: 'a pipeline usually needs 3×' },
     ]),
   });
   const stuck = M.section({
     title: 'What has stopped moving', src: crm,
-    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} pursuits are past 120 days, the oldest first.`,
+    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days, the oldest first.`,
     body: `<div class="cm-tasks">${ageRows.map(r => `<div class="cm-task is-static">
       ${U.statusTag(`${r.age} days`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
       <span class="t"><b>${esc(r.name)}</b><span>${esc(r.stage)} · ${F.money(r.value)}</span></span>
@@ -409,18 +407,18 @@ export function pipeline(ctx) {
     foldLabel: 'Why we lose',
   });
   const lands = M.section({
-    title: 'When it lands', src: crm, note: 'Weighted value by the month each pursuit expects to close.',
+    title: 'When it lands', src: crm, note: `Weighted value by the month each ${noun.one} is expected to close.`,
     body: C.bars({ values: landMonths.map(m => byMonth[m]), labels: landMonths.map(m => F.monthName(m)), fmt: v => F.money(v), height: 200 }),
     fold: U.table({
-      cols: [{ name: 'Opportunity' }, { name: 'Stage' }, { name: 'Owner' }, { name: 'Source' }, { name: 'Age', n: true },
+      cols: [{ name: named ? noun.one[0].toUpperCase() + noun.one.slice(1) : 'Opportunity' }, { name: 'Stage' }, { name: 'Owner' }, { name: 'Source' }, { name: 'Age', n: true },
         { name: 'Value', n: true }, { name: 'Weighted', n: true }, { name: 'Expected', n: true }],
       rows: p.rows.slice().sort((a, b) => b.weighted - a.weighted).map(r => ({ cells: [`<b>${esc(r.name)}</b>`,
-        U.statusTag(r.stage, r.stage === 'Committed' ? 'good' : ''), esc(r.owner), esc(r.source),
+        U.statusTag(r.stage, r.weight >= 1 ? 'good' : ''), esc(r.owner), esc(r.source),
         `<span class="${r.age > 120 ? 'delta down' : ''}">${F.num(r.age)}d</span>`, F.money(r.value), F.money(r.weighted), esc(F.monthName(r.close, true))] })) }),
-    foldLabel: `Every pursuit (${p.rows.length})`,
+    foldLabel: `Every ${noun.one} (${p.rows.length})`,
   });
-  return M.page(M.head({ eyebrow: 'Pipeline', title: 'Pipeline',
-    line: coverage === null ? 'The plan is already covered by booked work, so the pipeline is upside.'
+  return M.page(M.head({ eyebrow: 'Pipeline', title,
+    line: coverage === null ? (named ? `The plan for new ${noun.many} is already met, so everything open is upside.` : 'The plan is already covered by booked work, so the pipeline is upside.')
       : `<b>${F.money(total)}</b> open against a <b>${F.money(gap)}</b> gap to plan, ${thin ? '<b class="cm-down">thin</b>' : 'enough'} at <b>${coverage.toFixed(1)}×</b>.`,
     stamp: `As of ${esc(F.monthName(q.view.month, true))}` }) + figs + funnel + stuck + owners + lands);
 }
