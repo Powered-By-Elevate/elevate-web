@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=81c2e2c4cd';
-import { mix } from './color.js?v=81c2e2c4cd';
+import { esc, hash } from './icons.js?v=0aaeb5520e';
+import { mix } from './color.js?v=0aaeb5520e';
 
 /* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
    drawn it again at the width its panel gave it, which is what keeps text one size.
@@ -1086,11 +1086,14 @@ function scatter(opts) {
          one already drawn is dropped rather than stacked: the dot and its
          hover title still carry the point, and two names written over each
          other carry neither. */
-      const tx = X(p.x), ty = Y(p.y) - 11;
-      const half = who.length * 2.9 + 4;
-      const clash = placedLabels.some(q =>
-        Math.abs(q.y - ty) < 12 && Math.abs(q.x - tx) < half + q.half);
-      if (!clash) {
+      /* Above the dot, or below it when a name already sits there (2026-12-04). The width
+         guess was 2.9px a letter, set when every chart was drawn 720 wide and stretched:
+         at a chart's real width a name runs wider, and two managers' names touched. */
+      const tx = X(p.x);
+      const half = who.length * 3.2 + 4;
+      const ty = [Y(p.y) - 11, Y(p.y) + 19].find(y => y < padT + ih - 2 && !placedLabels.some(q =>
+        Math.abs(q.y - y) < 16 && Math.abs(q.x - tx) < half + q.half));
+      if (ty !== undefined) {
         placedLabels.push({ x: tx, y: ty, half });
         svg += `<text class="sc-pt" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}"
           text-anchor="middle">${esc(who)}</text>`;
