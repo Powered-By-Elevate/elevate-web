@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=be77e61fbf';
-import * as C from '../chart.js?v=be77e61fbf';
-import * as U from '../ui.js?v=be77e61fbf';
-import { esc, icon } from '../icons.js?v=be77e61fbf';
-import { motif } from '../scenes.js?v=be77e61fbf';
-import * as M from '../calm.js?v=be77e61fbf';
+import * as F from '../fmt.js?v=c68af7809b';
+import * as C from '../chart.js?v=c68af7809b';
+import * as U from '../ui.js?v=c68af7809b';
+import { esc, icon } from '../icons.js?v=c68af7809b';
+import { motif } from '../scenes.js?v=c68af7809b';
+import * as M from '../calm.js?v=c68af7809b';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -1986,7 +1986,7 @@ function bizOverview(ctx) {
   const go = (arg) => U.btn('View details', { act: 'go', arg, sm: true, ico: 'arrow' });
   return pageHead({ eyebrow: 'Operations', title: pageName(s.industry, 'ops-home', 'Overview'),
     answer: `<b>${F.money(capex)}</b> of capital investment and <b>${F.num(jobs)}</b> committed jobs across
-      <b>${live.length}</b> announced and active projects, with <b>${F.num(att + ret)}</b> projects opened in twelve months.` }) +
+      <b>${live.length}</b> announced and active projects, with <b>${F.num(att + ret)}</b> companies worked in twelve months.` }) +
     `<div class="cm-ops-grid">` +
     panel({ col: 6, title: 'Development projects', src: SRC, right: go('ops-units'),
       body: edFig(F.money(capex), `invested, ${F.num(jobs)} jobs committed`)
