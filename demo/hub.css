@@ -2454,3 +2454,7 @@ body.embedded { --fit: 1; }
 #chooser { zoom: var(--fit, 1); }
 .sheet { zoom: var(--fit, 1); max-height: calc(88vh / var(--fit, 1)); }
 @media print { #shell { zoom: 1; min-height: 0; } }
+
+/* A column a phone can do without (U.table col `wide`): the owner scorecard ran two columns
+   past a 390px screen and had to be swiped (2026-12-04). */
+@media (max-width: 560px) { table.t .wide-only { display: none; } }

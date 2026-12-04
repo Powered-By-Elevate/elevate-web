@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=433bc4ad78';
-import * as Safe from './safe.js?v=433bc4ad78';
+import { brandVars } from './color.js?v=cb9cb4cfb3';
+import * as Safe from './safe.js?v=cb9cb4cfb3';
 
 const KEY = 'hub.settings.v2';
 
@@ -219,6 +219,15 @@ export class Settings {
     const st = this.cfg.product.statement, own = this.industry.lines || {};
     const named = l => (own[l.id] ? { ...l, name: own[l.id] } : l);
     return { pl: st.pl.map(named), bs: st.bs.map(named) };
+  }
+
+  /* What the computed totals are called here, for every label and sentence that names one.
+     A school network reads "Net surplus" where a company reads "Net income" (2026-12-04).
+     gm is the percent beside gp: its own name when the industry names gp. */
+  get totals() {
+    const n = Object.fromEntries(this.statement.pl.map(l => [l.id, l.name]));
+    return { gp: n.gp, gm: (this.industry.lines || {}).gp || 'Gross margin', ebitda: n.ebitda, ni: n.ni,
+      niLc: n.ni.toLowerCase(), rev: n.rev, cor: n.cor };
   }
 
   get role() {

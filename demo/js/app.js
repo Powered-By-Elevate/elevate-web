@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=433bc4ad78';
-import { Q, loadData } from './query.js?v=433bc4ad78';
-import * as F from './fmt.js?v=433bc4ad78';
-import * as C from './chart.js?v=433bc4ad78';
-import * as U from './ui.js?v=433bc4ad78';
-import { esc, icon, brandMark } from './icons.js?v=433bc4ad78';
-import { financePages } from './pages/finance.js?v=433bc4ad78';
-import { opsPages } from './pages/ops.js?v=433bc4ad78';
-import { miscPages } from './pages/misc.js?v=433bc4ad78';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=433bc4ad78';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=433bc4ad78';
-import * as Chooser from './chooser.js?v=433bc4ad78';
-import * as World from './world.js?v=433bc4ad78';
-import * as Gate from './gate.js?v=433bc4ad78';
-import * as Site from './site.js?v=433bc4ad78';
+import { Settings, paletteFrom } from './settings.js?v=cb9cb4cfb3';
+import { Q, loadData } from './query.js?v=cb9cb4cfb3';
+import * as F from './fmt.js?v=cb9cb4cfb3';
+import * as C from './chart.js?v=cb9cb4cfb3';
+import * as U from './ui.js?v=cb9cb4cfb3';
+import { esc, icon, brandMark } from './icons.js?v=cb9cb4cfb3';
+import { financePages } from './pages/finance.js?v=cb9cb4cfb3';
+import { opsPages } from './pages/ops.js?v=cb9cb4cfb3';
+import { miscPages } from './pages/misc.js?v=cb9cb4cfb3';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=cb9cb4cfb3';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=cb9cb4cfb3';
+import * as Chooser from './chooser.js?v=cb9cb4cfb3';
+import * as World from './world.js?v=cb9cb4cfb3';
+import * as Gate from './gate.js?v=cb9cb4cfb3';
+import * as Site from './site.js?v=cb9cb4cfb3';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -346,7 +346,7 @@ function render() {
       <b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`;
     console.error(err);
   }
-  html = withSource(pageTabs(html));
+  html = inWords(withSource(pageTabs(html)));
   host.innerHTML = (s.data.showDemoNote && app.q.data.meta.notice ? demoNote() : '') + html;
   C.wire(host);
   U.wireStrip(host, (slot, id) => { placeKpi(slot, id); render(); });
@@ -435,6 +435,19 @@ function notConnected({ what, cat }) {
       body: `<div class="empty"><b>Not connected.</b><br>${c ? esc(c.blurb) : ''}
         Once a source sends ${esc(what)}, the next build draws it here.</div>`,
     }) + `</div>`;
+}
+
+/* A client's own words for its books (industry `words`: [[from, to], ...], longest first).
+   A nonprofit has no gross profit or EBITDA and is not "the business", and the pages say
+   those words in forty places. Only text between tags is touched, never a tag or attribute. */
+function inWords(html) {
+  const words = app.s.industry.words;
+  if (!words || !words.length) return html;
+  return html.replace(/>([^<]+)</g, (m, text) => {
+    let t = text;
+    for (const [from, to] of words) { const f = esc(from); if (t.includes(f)) t = t.split(f).join(esc(to)); }
+    return '>' + t + '<';
+  });
 }
 
 function demoNote() {
@@ -1250,7 +1263,8 @@ function exportUnits() {
 function exportQuarters() {
   const q = app.q;
   const months = q.months;
-  const rows = [['Quarter', 'Revenue', 'Gross profit', 'Gross margin %', 'EBITDA', 'Net income']];
+  const t = app.s.totals;
+  const rows = [['Quarter', t.rev, t.gp, `${t.gm} %`, t.ebitda, t.ni]];
   for (let i = months.length - 1; i >= 2 && rows.length <= 8; i -= 3) {
     const win = months.slice(i - 2, i + 1);
     const rev = q.sum('rev', win), gp = q.sum('gp', win);

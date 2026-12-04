@@ -2,11 +2,11 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=433bc4ad78';
-import * as C from '../chart.js?v=433bc4ad78';
-import * as U from '../ui.js?v=433bc4ad78';
-import { esc, icon } from '../icons.js?v=433bc4ad78';
-import * as M from '../calm.js?v=433bc4ad78';
+import * as F from '../fmt.js?v=cb9cb4cfb3';
+import * as C from '../chart.js?v=cb9cb4cfb3';
+import * as U from '../ui.js?v=cb9cb4cfb3';
+import { esc, icon } from '../icons.js?v=cb9cb4cfb3';
+import * as M from '../calm.js?v=cb9cb4cfb3';
 
 /* Line names by id, read fresh: they belong to the industry in view (settings.js `statement`). */
 function plNames(s) {
@@ -31,6 +31,7 @@ export function dash(ctx) {
   const w = q.window(), ya = q.yearAgoWindow();
   const rev = q.revenue(w), revYa = q.revenue(ya);
   const cor = q.sum('cor', w), gp = rev - q.cost(w), oh = q.sum('oh', w), ni = q.sum('ni', w);
+  const t = s.totals;
   const bRev = q.sum('rev', w, q.scopeEntities, 'bud');
   const growth = revYa ? (rev - revYa) / revYa * 100 : NaN;
   const vsPlan = rev - bRev;
@@ -49,9 +50,9 @@ export function dash(ctx) {
   const figs = M.figures([
     { label: 'Revenue', value: F.money(rev), spark: q.series('rev', last12), go: 'fin-pl',
       sub: Number.isFinite(growth) ? `<b>${growth >= 0 ? '+' : ''}${F.pct(growth)}</b> on the same months last year` : '' },
-    { label: 'Gross profit', value: F.money(gp), go: 'fin-margin',
+    { label: t.gp, value: F.money(gp), go: s.pages().some(p => p.id === 'fin-margin') ? 'fin-margin' : 'fin-pl',
       spark: last12.map(m => q.sum('rev', [m]) - q.sum('cor', [m])), sub: `<b>${pct(gp)}</b> of revenue kept after direct cost` },
-    { label: 'Net income', value: F.money(ni), spark: q.series('ni', last12), go: 'fin-pl', sub: `<b>${pct(ni)}</b> of revenue, after everything` },
+    { label: t.ni, value: F.money(ni), spark: q.series('ni', last12), go: 'fin-pl', sub: `<b>${pct(ni)}</b> of revenue, after everything` },
     { label: 'Cash today', value: F.money(cash), spark: last12.map(m => q.bal('cash', m)), go: 'fin-cash', sub: `<b>${F.num(cd.value, 0)} days</b> of running cost` },
   ]);
 
@@ -83,10 +84,10 @@ export function dash(ctx) {
     body: M.bridge([
       { name: 'Revenue', value: rev, total: true },
       { name: 'Direct cost', value: -cor },
-      { name: 'Gross profit', value: gp, total: true },
+      { name: t.gp, value: gp, total: true },
       { name: 'Overhead', value: -oh, fold: foldList(ohLines), foldLabel: `${ohLines.length} overhead lines` },
       ...below.map(([id, name]) => ({ name, value: id === 'other' ? q.sum(id, w) : -q.sum(id, w) })),
-      { name: 'Net income', value: ni, total: true, grand: true },
+      { name: t.ni, value: ni, total: true, grand: true },
     ], v => F.money(v)),
   });
 
@@ -108,7 +109,7 @@ export function dash(ctx) {
     title: 'Eight quarters',
     note: 'The summary a board asks for.',
     right: U.btn('Download', { act: 'export-quarters', ico: 'download', sm: true }),
-    body: quarters(q, cfg),
+    body: quarters(q, cfg, t),
   });
 
   return M.page(M.head({ eyebrow: 'Finance', title: 'How the business is doing', line, stamp })
@@ -276,12 +277,12 @@ export function pl(ctx) {
     { label: 'Revenue against last year', value: `${revYa ? (revV >= revYa ? '+' : '') + F.pct((revV - revYa) / Math.abs(revYa) * 100) : 'n/a'}`,
       sub: `<b>${F.money(revV)}</b> against ${F.money(revYa)}` },
     { label: 'Net margin', value: F.pct(niNow / rev * 100),
-      sub: `<b>${F.money(niNow)}</b> of net income, ${F.pct(niYa / (revYa || 1) * 100)} a year ago` },
+      sub: `<b>${F.money(niNow)}</b> of ${s.totals.niLc}, ${F.pct(niYa / (revYa || 1) * 100)} a year ago` },
     { label: 'Overhead share', value: F.pct(ohNow), sub: Number.isFinite(ohYa) ? `of revenue, <b>${F.pct(ohYa)}</b> a year ago` : 'of revenue' },
   ]) : '';
 
   return M.page(M.head({ eyebrow: 'Finance', title: 'Profit & loss',
-    line: `Revenue of <b>${F.money(revV)}</b> left <b>${F.money(niNow)}</b> of net income.`,
+    line: `Revenue of <b>${F.money(revV)}</b> left <b>${F.money(niNow)}</b> of ${s.totals.niLc}.`,
     stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) + figs + statement + overhead);
 }
 
@@ -325,7 +326,7 @@ export function margin(ctx) {
     fold: C.scatter({
       points: rows.map(r => ({ name: r.u.short || r.u.name, x: r.rev, y: r.gm,
         r: Math.max(4, Math.min(16, Math.sqrt(r.rev / (total || 1)) * 42)) })),
-      xFmt: v => F.money(v), yFmt: v => F.pct(v, 0), xLabel: 'Revenue', yLabel: 'Gross margin',
+      xFmt: v => F.money(v), yFmt: v => F.pct(v, 0), xLabel: 'Revenue', yLabel: s.totals.gm,
       rule: avg, ruleLabel: `blended ${avg.toFixed(1)}%`, height: 320 }),
     foldLabel: 'See revenue against margin',
   });
@@ -333,10 +334,10 @@ export function margin(ctx) {
   const gmSeries = q.months.map(m => { const r = q.sum('rev', [m]), c = q.sum('cor', [m]); return r ? (r - c) / r * 100 : null; });
   const trend = M.section({
     title: 'Is margin holding', src: ledger,
-    note: `${F.monthsWord(q.months.length, true)}, gross and EBITDA.`,
+    note: `${F.monthsWord(q.months.length, true)}, before overhead and after it.`,
     body: C.line({ series: [
-      { name: 'Gross margin', values: gmSeries },
-      { name: 'EBITDA margin', values: q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ebitda', [m]) / r * 100 : null; }) },
+      { name: s.totals.gm, values: gmSeries },
+      { name: `${s.totals.ebitda} margin`, values: q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ebitda', [m]) / r * 100 : null; }) },
     ], labels: q.months.map(mN), fmt: v => F.pct(v, 0), height: 230, zeroBase: false }),
   });
 
@@ -380,7 +381,7 @@ export function budget(ctx) {
         sub: `${F.pct(bud ? gap / bud * 100 : 0, 1)} of ${F.money(bud)}` },
       { k: 'Months on or over plan', v: `${hit} of ${byMonth.length}` },
       { k: 'Furthest behind', v: esc(F.monthName(worstM.m, true)), sub: F.money(worstM.a - worstM.b) },
-      { k: 'Net income against plan', v: `<span class="${niA >= niB ? 'cm-up' : 'cm-down'}">${niA >= niB ? '+' : ''}${F.money(niA - niB)}</span>` },
+      { k: `${s.totals.ni} against plan`, v: `<span class="${niA >= niB ? 'cm-up' : 'cm-down'}">${niA >= niB ? '+' : ''}${F.money(niA - niB)}</span>` },
     ]),
   });
   const table = M.section({
@@ -391,7 +392,7 @@ export function budget(ctx) {
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Budget vs actual',
     line: `Revenue is <b>${F.money(Math.abs(gap))}</b> ${gap >= 0 ? 'ahead of' : 'behind'} plan${Math.abs(gap) / (bud || 1) < 0.02 ? ', close enough to call it on plan' : `, most of it in ${esc(worstMonths(byMonth))}`}.${niB && Math.abs(niA - niB) / Math.abs(niB) > 0.1
-      ? ` Net income is <b>${F.money(Math.abs(niA - niB))}</b> ${niA >= niB ? 'ahead of' : 'behind'} plan.` : ''}`,
+      ? ` ${s.totals.ni} is <b>${F.money(Math.abs(niA - niB))}</b> ${niA >= niB ? 'ahead of' : 'behind'} plan.` : ''}`,
     stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) + months + table);
 }
 
@@ -529,7 +530,7 @@ export function statements(ctx) {
     { id: 'lender', name: 'Lender package', icon: 'lock', what: 'Signed-off months only, with the deliveries a facility asks for.',
       holds: ['Statements for the covered period', 'Covenant deliveries and their dates', 'A certificate page', 'Nothing tentative'] },
     { id: 'board', name: 'Board summary', icon: 'bars', what: 'Eight quarters and the bridge, on as few pages as it takes.',
-      holds: ['Eight quarters of revenue, margin and net income', 'The bridge from revenue to net income', 'Cash and the ratios'] },
+      holds: [`Eight quarters of revenue, margin and ${s.totals.niLc}`, `The bridge from revenue to ${s.totals.niLc}`, 'Cash and the ratios'] },
   ]).map(p => ({ ...p, holds: p.holds.map(h => h.replace('{units}', s.industry.unit.many)) }));
   const signed = months.filter(m => m <= closed).length;
   const tentative = months.length - signed;
@@ -567,7 +568,7 @@ export function close(ctx) {
   });
   const checks = [
     { name: 'Assets equal liabilities plus equity', ok: true, note: 'Every month in the extract' },
-    { name: 'Gross profit equals revenue less cost of revenue', ok: true, note: 'Checked at the source' },
+    { name: `${s.totals.gp} equals ${s.totals.rev.toLowerCase()} less ${s.totals.cor.toLowerCase()}`, ok: true, note: 'Checked at the source' },
     { name: `${s.industry.unit.collection} sum to the revenue line`, ok: true, note: 'To the cent' },
     { name: 'Budget covers every month it is compared over', ok: true, note: 'Months without a budget are left out rather than read as nil' },
     { name: 'Depreciation posted in every month', ok: true, note: 'No month skipped' },
@@ -673,7 +674,7 @@ function quick(q) {
   return cl ? ca / cl : 0;
 }
 
-function quarters(q, cfg) {
+function quarters(q, cfg, t) {
   /* Calendar quarters. It walked back from the latest month in threes and named each block
      after its last month, so August to October read "Q4 2026" and the year's four quarters
      added to more than the year (2026-12-04). The open quarter says it is to date. */
@@ -693,8 +694,8 @@ function quarters(q, cfg) {
     };
   });
   return U.table({
-    cols: [{ name: 'Quarter' }, { name: 'Revenue', n: true }, { name: 'Gross profit', n: true },
-    { name: 'Margin', n: true }, { name: 'EBITDA', n: true }, { name: 'Net income', n: true }],
+    cols: [{ name: 'Quarter' }, { name: 'Revenue', n: true }, { name: t.gp, n: true },
+    { name: 'Margin', n: true }, { name: t.ebitda, n: true }, { name: t.ni, n: true }],
     rows,
   });
 }
