@@ -8,12 +8,12 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
-import * as U from './ui.js?v=ad4d8aef8f';
-import * as F from './fmt.js?v=ad4d8aef8f';
-import { esc, icon, brandMark, connTile } from './icons.js?v=ad4d8aef8f';
-import { paletteFrom, contrast, mix } from './settings.js?v=ad4d8aef8f';
-import { statusWord } from './pages/misc.js?v=ad4d8aef8f';
-import { locked } from './site.js?v=ad4d8aef8f';
+import * as U from './ui.js?v=3997416dc6';
+import * as F from './fmt.js?v=3997416dc6';
+import { esc, icon, brandMark, connTile } from './icons.js?v=3997416dc6';
+import { paletteFrom, contrast, mix } from './settings.js?v=3997416dc6';
+import { statusWord } from './pages/misc.js?v=3997416dc6';
+import { locked } from './site.js?v=3997416dc6';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
