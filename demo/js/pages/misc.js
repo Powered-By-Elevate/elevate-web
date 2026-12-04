@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=433bc4ad78';
-import * as C from '../chart.js?v=433bc4ad78';
-import * as U from '../ui.js?v=433bc4ad78';
-import * as M from '../calm.js?v=433bc4ad78';
-import { flags } from './ops.js?v=433bc4ad78';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=433bc4ad78';
-import { scene, motif } from '../scenes.js?v=433bc4ad78';
+import * as F from '../fmt.js?v=cb9cb4cfb3';
+import * as C from '../chart.js?v=cb9cb4cfb3';
+import * as U from '../ui.js?v=cb9cb4cfb3';
+import * as M from '../calm.js?v=cb9cb4cfb3';
+import { flags } from './ops.js?v=cb9cb4cfb3';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=cb9cb4cfb3';
+import { scene, motif } from '../scenes.js?v=cb9cb4cfb3';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -32,6 +32,13 @@ import { scene, motif } from '../scenes.js?v=433bc4ad78';
    competes with anything else, which is why it holds at every width rather
    than at the widths someone checked. A name that does not match the pattern
    is left whole and behaves as before. */
+/* 2026-10-29 reads as a file stamp. A person reads Oct 29, 2026. */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayOf(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? `${MON[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(iso || '');
+}
+
 function filedName(raw) {
   const name = String(raw).replace(/\.[a-z0-9]+$/i, '');
   const m = name.match(/^(.*?)\s*-\s*(\d{4}-\d{2}-\d{2})\s+(.+)$/);
@@ -47,7 +54,7 @@ function filedName(raw) {
     line: `<span class="jf-h">${esc(m[1])}</span>`
       + `<span class="jf-sep"> \u00b7 </span>`
       + `<span class="jf-t">${esc(m[3])}</span>`,
-    when: m[2],
+    when: dayOf(m[2]),
   };
 }
 
@@ -399,7 +406,7 @@ export function pipeline(ctx) {
   const owners = M.section({
     title: 'Who is carrying it', src: crm,
     note: 'Open value is what they carry. Win rate is what they have closed.',
-    body: U.table({ cols: [{ name: 'Owner', w: '28%' }, { name: 'Open', n: true }, { name: 'Weighted', n: true }, { name: 'Won', n: true }, { name: 'Win rate', n: true }],
+    body: U.table({ cols: [{ name: 'Owner', w: '28%' }, { name: 'Open', n: true }, { name: 'Weighted', n: true, wide: true }, { name: 'Won', n: true }, { name: 'Win rate', n: true }],
       rows: (p.owners || []).map(o => ({ cells: [`<b>${esc(o.name)}</b><div class="sub">${F.num(o.open)} open · ${F.num(Number(o.won) + Number(o.lost))} closed</div>`,
         F.money(o.openValue), F.money(o.weighted), F.money(o.wonValue),
         `<span class="${o.winRate >= 40 ? 'delta up' : o.winRate < 25 ? 'delta down' : 'delta flat'}">${F.pct(o.winRate, 0)}</span>`] })) }),
@@ -488,7 +495,7 @@ export function docs(ctx) {
       ${icon(ico, 19)}
       <span class="fo-name">${esc(g.name)}</span>
       <span class="fo-meta">${F.num(g.n)} documents · ${sizeOf(g.size)}</span>
-      <span class="fo-when">last filed ${esc(g.updated)}</span>
+      <span class="fo-when">last filed ${esc(dayOf(g.updated))}</span>
     </button>`;
 
   let body = '';
@@ -516,7 +523,7 @@ export function docs(ctx) {
     body = (shown.length ? `<div class="rows">${shown.map(r => `
       <div class="row-item">${icon('doc', 17)}
         <span class="grow"><b>${esc(r.name)}</b>
-          <div class="sub">filed ${esc(r.when)} by ${esc(r.by)} · ${sizeOf(r.size)}</div></span>
+          <div class="sub">filed ${esc(dayOf(r.when))} by ${esc(r.by)} · ${sizeOf(r.size)}</div></span>
         <span class="btn sm ghost">${icon('link', 14)}Open</span>
       </div>`).join('')}</div>` : '')
       + `<div class="empty">${f ? (f.n > shown.length
@@ -536,7 +543,7 @@ export function docs(ctx) {
   const recent = `<span class="cm-eyebrow">Just filed</span><div class="jf">${(d.recent || []).slice(0, 6).map(r => `
       <div class="jf-row" data-r="${esc(r.name)} · ${esc(r.unitName)} › ${esc(r.disc)} · filed ${esc(r.when)} by ${esc(r.by)}">
         ${icon('doc', 15)}<span class="jf-n">${filedName(r.name).line}</span>
-        <span class="jf-m">${[filedName(r.name).when, esc(r.disc), esc(r.by)].filter(Boolean).join(' · ')}</span></div>`).join('')}</div>`;
+        <span class="jf-m">${[esc(dayOf(r.when)), esc(r.disc), esc(r.by)].filter(Boolean).join(' · ')}</span></div>`).join('')}</div>`;
   const browse = M.section({
     title: 'Where is it', src: store, note: heading, right: order,
     body: crumbNav + body, aside: recent,
