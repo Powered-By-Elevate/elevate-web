@@ -2,20 +2,16 @@
    page opens on a sentence that answers the page's own question, and every
    figure beside it is the figure that sentence used. */
 
-import * as F from '../fmt.js?v=c68af7809b';
-import * as C from '../chart.js?v=c68af7809b';
-import * as U from '../ui.js?v=c68af7809b';
-import { esc, icon } from '../icons.js?v=c68af7809b';
-import * as M from '../calm.js?v=c68af7809b';
+import * as F from '../fmt.js?v=433bc4ad78';
+import * as C from '../chart.js?v=433bc4ad78';
+import * as U from '../ui.js?v=433bc4ad78';
+import { esc, icon } from '../icons.js?v=433bc4ad78';
+import * as M from '../calm.js?v=433bc4ad78';
 
-const PL_NAMES = {};
-
-function plNames(cfg) {
-  if (!PL_NAMES.map) {
-    PL_NAMES.map = Object.fromEntries(cfg.product.statement.pl.map(l => [l.id, l.name]));
-    PL_NAMES.bs = Object.fromEntries(cfg.product.statement.bs.map(l => [l.id, l.name]));
-  }
-  return PL_NAMES;
+/* Line names by id, read fresh: they belong to the industry in view (settings.js `statement`). */
+function plNames(s) {
+  const st = s.statement;
+  return { map: Object.fromEntries(st.pl.map(l => [l.id, l.name])), bs: Object.fromEntries(st.bs.map(l => [l.id, l.name])) };
 }
 
 const mN = (m) => F.monthName(m);
@@ -78,7 +74,7 @@ export function dash(ctx) {
   });
 
   const items = (ids) => ids.map(([id, name]) => ({ label: name, amount: q.sum(id, w) })).filter(x => x.amount);
-  const ohLines = items([['labor', 'Payroll & benefits'], ['facility', 'Facilities'], ['equip', 'Equipment'], ['sales', 'Sales & marketing'], ['admin', 'General & admin']]);
+  const ohLines = items(['labor', 'facility', 'equip', 'sales', 'admin'].map(id => [id, plNames(s).map[id]]));
   const below = [['dep', 'Depreciation'], ['int', 'Interest'], ['other', 'Other']];
   const foldList = rows => M.list(rows.map(r => [esc(r.label), F.money(r.amount)]));
   const where = M.section({
@@ -219,10 +215,10 @@ export function pl(ctx) {
      picture, the lines that moved most sit beside it, and the slope chart waits
      in a fold. The month-by-month revenue line is on the dashboard. */
   const { q, s, cfg } = ctx;
-  const names = plNames(cfg).map;
+  const names = plNames(s).map;
   const w = q.window(), ya = q.yearAgoWindow();
   const revV = q.sum('rev', w), rev = revV || 1;
-  const lines = cfg.product.statement.pl;
+  const lines = s.statement.pl;
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
   const ohKeys = ['labor', 'facility', 'equip', 'sales', 'admin'];
 
@@ -361,7 +357,7 @@ export function budget(ctx) {
       line: 'No budget covers this window. The comparison runs only over the months a budget covers.' }));
   }
   const lines = ['rev', 'cor', 'gp', 'oh', 'ebitda', 'ni'];
-  const names = plNames(cfg).map;
+  const names = plNames(s).map;
   const rows = lines.map(id => {
     const a = q.sum(id, w), b = q.sum(id, w, q.scopeEntities, 'bud'), v = a - b;
     const cost = ['cor', 'oh'].includes(id);
@@ -415,9 +411,10 @@ export function cash(ctx) {
   const cashNow = q.bal('cash');
   const cd = q.kpi('cashDays');
   const flows = q.data.cash.filter(r => months.includes(r.m));
-  const sides = [{ name: 'Cash', value: cashNow }, { name: 'Receivables', value: q.bal('ar') },
-    { name: s.industry.id === 'construction' ? 'Inventory & work in hand' : 'Inventory', value: q.bal('inv') }, { name: 'Other current', value: q.bal('oca') }];
-  const owed = [{ name: 'Payables', value: q.bal('ap') }, { name: 'Accrued', value: q.bal('accr') }, { name: 'Current debt', value: q.bal('cd') }];
+  const own = s.industry.lines || {};
+  const sides = [{ name: 'Cash', value: cashNow }, { name: own.ar || 'Receivables', value: q.bal('ar') },
+    { name: own.inv || (s.industry.id === 'construction' ? 'Inventory & work in hand' : 'Inventory'), value: q.bal('inv') }, { name: 'Other current', value: q.bal('oca') }];
+  const owed = [{ name: 'Payables', value: q.bal('ap') }, { name: own.accr || 'Accrued', value: q.bal('accr') }, { name: 'Current debt', value: q.bal('cd') }];
   const wc = sides.reduce((a, x) => a + x.value, 0) - owed.reduce((a, x) => a + x.value, 0);
   const vs = q.balSeries('cash', months);
   const low = Math.min(...vs), lowM = months[vs.indexOf(low)];
@@ -467,7 +464,7 @@ export function balance(ctx) {
   const { q, s, cfg } = ctx;
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
   const month = q.view.month;
-  const lines = cfg.product.statement.bs;
+  const lines = s.statement.bs;
   const by = side => lines.filter(l => l.side === side);
   const total = side => by(side).reduce((a, l) => a + q.bal(l.id, month), 0);
   const assets = total('asset'), liab = total('liab'), eq = total('equity');
