@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=c914608e76';
-import { Q, loadData } from './query.js?v=c914608e76';
-import * as F from './fmt.js?v=c914608e76';
-import * as C from './chart.js?v=c914608e76';
-import * as U from './ui.js?v=c914608e76';
-import { esc, icon, brandMark } from './icons.js?v=c914608e76';
-import { financePages } from './pages/finance.js?v=c914608e76';
-import { opsPages } from './pages/ops.js?v=c914608e76';
-import { miscPages } from './pages/misc.js?v=c914608e76';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=c914608e76';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=c914608e76';
-import * as Chooser from './chooser.js?v=c914608e76';
-import * as World from './world.js?v=c914608e76';
-import * as Gate from './gate.js?v=c914608e76';
-import * as Site from './site.js?v=c914608e76';
+import { Settings, paletteFrom } from './settings.js?v=ad4d8aef8f';
+import { Q, loadData } from './query.js?v=ad4d8aef8f';
+import * as F from './fmt.js?v=ad4d8aef8f';
+import * as C from './chart.js?v=ad4d8aef8f';
+import * as U from './ui.js?v=ad4d8aef8f';
+import { esc, icon, brandMark } from './icons.js?v=ad4d8aef8f';
+import { financePages } from './pages/finance.js?v=ad4d8aef8f';
+import { opsPages } from './pages/ops.js?v=ad4d8aef8f';
+import { miscPages } from './pages/misc.js?v=ad4d8aef8f';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=ad4d8aef8f';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=ad4d8aef8f';
+import * as Chooser from './chooser.js?v=ad4d8aef8f';
+import * as World from './world.js?v=ad4d8aef8f';
+import * as Gate from './gate.js?v=ad4d8aef8f';
+import * as Site from './site.js?v=ad4d8aef8f';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -347,7 +347,7 @@ function render() {
     console.error(err);
   }
   html = inWords(withSource(pageTabs(html)));
-  host.innerHTML = (s.data.showDemoNote && app.q.data.meta.notice ? demoNote() : '') + html;
+  host.innerHTML = (s.data.showDemoNote && app.q.data.meta.notice ? inWords(demoNote()) : '') + html;
   C.wire(host);
   U.wireStrip(host, (slot, id) => { placeKpi(slot, id); render(); });
   World.arm(host);
@@ -483,7 +483,7 @@ function rail(pages) {
     <div class="rail-foot">
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
       <b>${esc(s.role.name)}</b><br>
-      ${esc(Gate.scopeWord(s.role))} · ${esc(Gate.moneyWord(s.role))}
+      ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level ? '' : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
@@ -548,10 +548,10 @@ function bar() {
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
     ${one ? `<span class="pill pill-still" ${off}>
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>
     </span>` : `<button class="pill" ${off} data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>${caret()}
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>${caret()}
     </button>`}
     <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
@@ -583,7 +583,8 @@ function bar() {
 /* One company is not "all 1 companies". */
 function allLabel(q) {
   const n = q.entities.length;
-  return n === 1 ? 'The whole company' : `All ${n} companies`;
+  const w = app.s.entityWord;
+  return n === 1 ? `The whole ${w.one}` : `All ${n} ${w.many}`;
 }
 
 function short(name) {
@@ -875,7 +876,7 @@ function menuBody(kind) {
   if (kind === 'entity') {
     const rows = [{ id: '*', name: allLabel(q), kind: 'Consolidated' }, ...q.entities];
     const allowed = s.role.scope === 'all';
-    return `<div class="menu-head">Company</div>` + rows.map(e => {
+    return `<div class="menu-head">${esc(s.entityWord.One)}</div>` + rows.map(e => {
       const dead = !allowed && e.id === '*';
       return `<button class="menu-item" data-act="pick-entity" data-arg="${esc(e.id)}"
         aria-selected="${(s.data.entity || '*') === e.id}" ${dead ? 'disabled' : ''}>
@@ -911,7 +912,7 @@ function menuBody(kind) {
     const who = s.data.session;
     return `<div class="menu-head">Signed in</div>
       <div class="menu-who"><b>${esc(who.name)}</b><small>${esc(who.title)}</small>
-        <small>${esc(s.role.name)} · ${esc(Gate.scopeWord(s.role))} · ${esc(Gate.moneyWord(s.role))}</small></div>
+        <small>${esc(s.role.name)} · ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}</small></div>
       <div class="menu-sep"></div>
       <button class="menu-item" data-act="sign-out"><span>Sign out<small>Back to the sign-in, to pick someone else</small></span></button>`;
   }
@@ -1253,7 +1254,7 @@ function csv(rows) {
 function exportUnits() {
   const q = app.q, ind = app.s.industry;
   const keys = ind.measures.map(m => m.id);
-  const head = [ind.unit.key, 'Name', 'Status', 'Owner', 'Company', ...ind.measures.map(m => m.name)];
+  const head = [ind.unit.key, 'Name', 'Status', 'Owner', app.s.entityWord.One, ...ind.measures.map(m => m.name)];
   const rows = q.unitRows().map(r => [r.id, r.name, r.status, r.owner, r.entity,
     ...keys.map(k => r.f[k] ?? '')]);
   download(`${F.slug(app.s.data.company)}-${ind.unit.many}-${app.s.data.month}.csv`,

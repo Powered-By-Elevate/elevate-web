@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=c914608e76';
-import * as C from '../chart.js?v=c914608e76';
-import * as U from '../ui.js?v=c914608e76';
-import * as M from '../calm.js?v=c914608e76';
-import { esc, icon } from '../icons.js?v=c914608e76';
-import { link as safeLink } from '../safe.js?v=c914608e76';
+import * as F from '../fmt.js?v=ad4d8aef8f';
+import * as C from '../chart.js?v=ad4d8aef8f';
+import * as U from '../ui.js?v=ad4d8aef8f';
+import * as M from '../calm.js?v=ad4d8aef8f';
+import { esc, icon } from '../icons.js?v=ad4d8aef8f';
+import { link as safeLink } from '../safe.js?v=ad4d8aef8f';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -117,6 +117,9 @@ function payOf(q, r) {
 }
 const hourlyRate = q => q.data.people.costPerHead / 2080 * 0.9;
 
+/* The next working day: nobody is back on a Saturday. */
+const workday = iso => { let d = iso; while ([0, 6].includes(new Date(d + 'T12:00').getDay())) d = addDays(d, 1); return d; };
+
 const face = (n, sz = 30) => `<span class="face" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * 0.36)}px">${esc(ini(n))}</span>`;
 const byName = (h, n) => h.roster.find(r => r.n === n);
 const link = (h, n) => { const r = byName(h, n); return r ? `person:${r.id}` : ''; };
@@ -150,7 +153,7 @@ const home = page('HR home', ({ q, s, sys }) => {
   const certRow = e => {
     const r = byName(h, e.n) || { id: '', n: e.n }, d = daysBetween(h.asOf, e.due);
     return personRow({ ...r, t: e.c, d: '' }, d < 0 ? 'lapsed' : `due ${day(e.due)}`,
-      U.statusTag(d < 0 ? `${-d}d over` : `${d}d left`, d < 0 ? 'bad' : d <= 14 ? 'warn' : ''));
+      U.statusTag(d < 0 ? `${-d}d over` : `${d}d left`, d < 0 ? 'bad' : 'warn'));
   };
   const depts = p.departments.map(d => ({ name: d.name, value: all.filter(r => r.d === d.name).length }))
     .filter(r => r.value).sort((a, b) => b.value - a.value);
@@ -165,10 +168,10 @@ const home = page('HR home', ({ q, s, sys }) => {
     foldLabel: `${expiring.length - 5} more`,
   });
   const team = M.section({
-    title: 'The team today', src: shortOf(sys), note: 'Each department as the HR system files it.',
+    title: 'The team today', src: shortOf(sys), note: `Headcount by department, from ${esc(shortOf(sys))}.`,
     body: C.hbars({ rows: depts, fmt: v => F.num(v) }),
     aside: `<span class="cm-eyebrow">Out today</span>` + (outToday.length ? M.facts(outToday.map(o => ({
-      k: esc(o.n), sub: `${esc(o.k)} · ${esc(o.d)}`, v: `back ${day(addDays(o.to, 1))}` }))) : `<p class="cm-hr-empty">Nobody is out today.</p>`),
+      k: esc(o.n), sub: `${esc(o.k)} · ${esc(o.d)}`, v: `back ${day(workday(addDays(o.to, 1)))}` }))) : `<p class="cm-hr-empty">Nobody is out today.</p>`),
   });
   const annRow = a => personRow(a.r, `${plural(a.n, 'year', 'years')} on ${day(a.when)}`);
   const annSec = M.section({
@@ -180,7 +183,7 @@ const home = page('HR home', ({ q, s, sys }) => {
   });
 
   return M.page(head(sys, 'HR home',
-    `<b>${F.num(all.length)}</b> people, <b>${F.num(outToday.length)}</b> out today and <b>${F.num(expiring.length)}</b> ${expiring.length === 1 ? 'certification' : 'certifications'} lapsing within 30 days.`) +
+    `<b>${F.num(all.length)}</b> people, <b>${F.num(outToday.length)}</b> out today and <b>${F.num(expiring.length)}</b> ${expiring.length === 1 ? 'certification' : 'certifications'} lapsed or due within 30 days.`) +
     figs([
       { label: 'Headcount', value: F.num(all.length), note: `${leave} on leave` },
       ats ? { label: 'Open roles', value: F.num(roles.length), note: `in ${esc(shortOf(sys))} recruiting` }
@@ -228,8 +231,8 @@ const people = page('People', ({ q, s, sys, subtab }) => {
   }).join('')}</div>`;
   const sorted = rows.slice().sort((a, b) => a.d.localeCompare(b.d) || (a.mgr ? 1 : 0) - (b.mgr ? 1 : 0) || a.n.localeCompare(b.n));
   const table = list => U.table({
-    cols: [{ name: 'Name', w: '22%' }, { name: 'Role' }, { name: 'Department' }, { name: 'Location' },
-      { name: 'Manager' }, { name: 'Type' }, { name: 'Started', n: true }],
+    cols: [{ name: 'Name', w: '22%' }, { name: 'Role' }, { name: 'Department', wide: true }, { name: 'Location', wide: true },
+      { name: 'Manager', wide: true }, { name: 'Type', wide: true }, { name: 'Started', n: true }],
     rows: list.map(r => ({
       click: `person:${r.id}`, cells: [`<b>${esc(r.n)}</b>${r.st !== 'Active' ? ` <span class="tag warn">${esc(r.st)}</span>` : ''}`,
         esc(r.t), esc(r.d), esc(r.loc), esc(r.mgr || 'Leadership'), esc(r.ty),
@@ -315,7 +318,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
      its totals beside it, labor by unit is a ranking with the full table folded, and the pay that
      moved is its own block. */
   const h = hr(q), p = q.data.people, pr = h.payroll, ind = s.industry;
-  const moved = pr.variances.reduce((a, v) => a + (v.now - v.last), 0);
+  const moved = pr.variances.reduce((a, v) => a + (v.k === 'New hire' ? v.now : v.now - v.last), 0);
   const lastGross = pr.gross - moved;
   const lastPay = addDays(pr.payday, -14);
   const months = q.window();
@@ -372,7 +375,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
     title: 'Pay that moved since the last run', src: shortOf(sys),
     note: `${plural(pr.variances.length, 'check differs', 'checks differ')} from the last run, and why, as ${esc(shortOf(sys))} explains it.`,
     body: U.table({
-      cols: [{ name: 'Who', w: '28%' }, { name: 'Reason' }, { name: 'Last run', n: true }, { name: 'This run', n: true }, { name: 'Change', n: true }],
+      cols: [{ name: 'Who', w: '28%' }, { name: 'Reason' }, { name: 'Last run', n: true, wide: true }, { name: 'This run', n: true }, { name: 'Change', n: true }],
       rows: pr.variances.map(v => ({ click: `person:${v.id}`,
         cells: [`<b>${esc(v.n)}</b><div class="sub">${esc(v.d)}</div>`, esc(v.why), v.k === 'New hire' ? '\u2014' : F.money(v.last), F.money(v.now),
           F.state.money === 'none' ? F.HIDDEN_MARK : v.k === 'New hire' ? '\u2014'
@@ -388,7 +391,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
         { label: 'Overhead payroll', value: F.money(pay.overhead), note: `everyone not charged to a ${esc(ind.unit.one)}` },
       ] : []),
       { label: 'Checks that moved', value: F.num(pr.variances.length), note: 'since the last run' },
-    ]) + run + labor + ot + changes);
+    ]) + run + labor + (otHrs > 0 ? ot : '') + changes);
 });
 
 /* ------------------------------------------------------ Time & attendance */
@@ -411,9 +414,9 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
     body: inWin.length ? `<div class="scroll cm-hr-cal"><table class="t cal"><thead><tr><th style="width:22%">Who</th>${days.map(d => {
       const wd = new Date(d + 'T12:00').getDay();
       return `<th class="n${wd === 0 || wd === 6 ? ' we' : ''}${d === h.asOf ? ' today' : ''}">${'SMTWTFS'[wd]}<br>${Number(d.slice(8))}</th>`; }).join('')}</tr></thead><tbody>${inWin.map(o =>
-      `<tr><td><b>${esc(o.n)}</b><div class="sub">${esc(o.d)} · ${esc(o.k)}</div></td>${days.map(d => {
+      `<tr><td><b>${esc(o.n)}</b><div class="sub">${esc(o.k)}</div></td>${days.map(d => {
         const wd = new Date(d + 'T12:00').getDay();
-        return `<td class="n${wd === 0 || wd === 6 ? ' we' : ''}">${d >= o.from && d <= o.to ? '<i class="cal-on" title="Out"></i>' : ''}</td>`; }).join('')}</tr>`).join('')}
+        return `<td class="n${wd === 0 || wd === 6 ? ' we' : ''}">${wd !== 0 && wd !== 6 && d >= o.from && d <= o.to ? '<i class="cal-on" title="Out"></i>' : ''}</td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div>` : `<p class="cm-hr-empty">Nobody is out in the next two weeks.</p>`,
   });
   const reqRow = p => `<div class="cm-task" data-click="person:${esc(p.id)}" tabindex="0">
@@ -427,11 +430,15 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
   const waiting = M.section({
     title: 'Waiting on someone', src: shortOf(sys),
     note: `Requests are decided and cards are cleared in ${esc(shortOf(sys))}.`,
-    body: `<div class="cm-two cm-hr-two">
-      <div><span class="cm-eyebrow">Time off requests · ${F.num(t.pending.length)}</span>${t.pending.length
-        ? `<div class="cm-tasks">${t.pending.slice(0, 4).map(reqRow).join('')}</div>${t.pending.length > 4 ? M.details(`${t.pending.length - 4} more`, `<div class="cm-tasks">${t.pending.slice(4).map(reqRow).join('')}</div>`) : ''}` : '<p class="cm-hr-empty">Nothing waiting.</p>'}</div>
-      <div><span class="cm-eyebrow">Timecard exceptions · ${F.num(exc.length)}</span>${exc.length
-        ? `<div class="cm-tasks">${exc.slice(0, 4).map(excRow).join('')}</div>${exc.length > 4 ? M.details(`${exc.length - 4} more`, `<div class="cm-tasks">${exc.slice(4).map(excRow).join('')}</div>`) : ''}` : '<p class="cm-hr-empty">Every card is clean.</p>'}</div></div>`,
+    body: (() => {
+      const list = (rows, row, empty) => rows.length
+        ? `<div class="cm-tasks">${rows.slice(0, 4).map(row).join('')}</div>${rows.length > 4 ? M.details(`${rows.length - 4} more`, `<div class="cm-tasks">${rows.slice(4).map(row).join('')}</div>`) : ''}` : `<p class="cm-hr-empty">${empty}</p>`;
+      const reqs = `<span class="cm-eyebrow">Time off requests · ${F.num(t.pending.length)}</span>${list(t.pending, reqRow, 'Nothing waiting.')}`;
+      /* With no card held, the second column was 500px of grey around one sentence. */
+      if (!exc.length) return `<div class="cm-hr-one">${reqs}<p class="cm-hr-empty">No time card is held: every card is clean.</p></div>`;
+      return `<div class="cm-two cm-hr-two"><div>${reqs}</div>
+        <div><span class="cm-eyebrow">Timecard exceptions · ${F.num(exc.length)}</span>${list(exc, excRow, '')}</div></div>`;
+    })(),
   });
   const bal = M.section({
     title: 'Paid time off banked', src: shortOf(sys), note: 'Average hours banked per full-time person, by department.',
@@ -448,7 +455,7 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
   return M.page(head(sys, 'Time & attendance',
     `<b>${F.num(outToday.length)}</b> ${outToday.length === 1 ? 'person is' : 'people are'} out today and <b>${F.num(t.pending.length + exc.length)}</b> ${t.pending.length + exc.length === 1 ? 'item waits' : 'items wait'} on a manager.`) +
     figs([
-      { label: 'Hours this period', value: F.num(reg + ot, 0), note: `${span(a.from, a.to)}, ${a.cards.length} cards` },
+      { label: 'Hourly hours this period', value: F.num(reg + ot, 0), note: `${span(a.from, a.to)}, ${plural(a.cards.length, 'time card', 'time cards')}` },
       { label: 'Overtime', value: `${F.num(ot, 1)} hrs`, note: F.pct(ot / Math.max(1, reg) * 100, 1) + ' of regular' },
       { label: 'Out today', value: F.num(outToday.length), note: `${F.num(inWin.length)} in two weeks` },
       { label: 'Waiting', value: F.num(t.pending.length + exc.length), note: 'requests and held cards' },
@@ -477,7 +484,7 @@ const hiring = page('Recruitment', ({ q, s, sys }) => {
 
   const funnel = M.section({
     title: 'Are the roles filling', src: shortOf(sys), note: 'Every open role added together, stage by stage.',
-    body: C.hbars({ rows: stages.map((st, i) => ({ name: st, value: tot[i], note: i ? F.pct(tot[i] / Math.max(1, tot[i - 1]) * 100, 0) + ' of the stage before' : '' })), fmt: v => F.num(v) }),
+    body: C.hbars({ rows: stages.map((st, i) => ({ name: st, value: tot[i], note: i ? F.pct(tot[i] / Math.max(1, tot[i - 1]) * 100, 0) + ' of the stage before' : 'all applicants' })), fmt: v => F.num(v), stacked: true }),
     aside: M.facts([
       { k: 'Pass the screen', v: F.pct(tot[1] / Math.max(1, tot[0]) * 100, 0), sub: 'of applicants' },
       { k: 'Offers out', v: F.num(tot[3]), hl: true },
@@ -487,7 +494,7 @@ const hiring = page('Recruitment', ({ q, s, sys }) => {
   const roles = M.section({
     title: 'Each open role', src: shortOf(sys), note: `Where every role stands. Candidates are moved in ${esc(shortOf(sys))}.`,
     body: U.table({
-      cols: [{ name: 'Role', w: '34%' }, { name: 'Open', n: true }, ...stages.map(st => ({ name: st, n: true }))],
+      cols: [{ name: 'Role', w: '34%' }, { name: 'Open', n: true }, ...stages.map((st, i) => ({ name: st, n: true, wide: i === 1 || i === 2 }))],
       rows: g.reqs.map(r => ({ cells: [`<b>${esc(r.t)}</b><div class="sub">${esc(r.d)} · ${esc(r.src)}</div>`,
         `<span class="agepill ${r.days > 120 ? 'bad' : r.days > 60 ? 'warn' : ''}">${r.days}d</span>`,
         ...r.stages.map((n, i) => (i === 3 && n ? `<span class="tag good">${n}</span>` : F.num(n)))] })) }),
@@ -533,7 +540,7 @@ const compliance = page('Compliance', ({ q, s, sys }) => {
     title: 'Who needs a renewal', src: shortOf(sys),
     note: `Lapsed first, then due within 30 days. Renewals are recorded in ${esc(shortOf(sys))}.`,
     body: now.length ? `<div class="cm-tasks">${now.map(certRow).join('')}</div>` : '<p class="cm-hr-empty">Nothing lapsed or due within 30 days.</p>',
-    fold: later.length ? U.table({ cols: [{ name: 'Who', w: '28%' }, { name: 'Certification' }, { name: 'Due', n: true }, { name: '', n: true }],
+    fold: later.length ? U.table({ cols: [{ name: 'Who', w: '28%' }, { name: 'Certification' }, { name: 'Due', n: true }, { name: '', n: true, wide: true }],
       rows: later.map(e => ({ click: link(h, e.n), cells: [`<b>${esc(e.n)}</b><div class="sub">${esc(e.d)}</div>`, esc(e.c), day(e.due),
         `<span class="agepill">${daysBetween(h.asOf, e.due)}d</span>`] })) }) : '',
     foldLabel: `${later.length} more due within 90 days`,
@@ -542,21 +549,21 @@ const compliance = page('Compliance', ({ q, s, sys }) => {
     title: 'What records are missing', src: shortOf(sys), note: 'Documents the company is required to hold.',
     body: C.hbars({ rows: c.gaps.map(g => ({ name: g.k, value: g.n })), fmt: v => F.num(v) }),
     aside: (() => { const big = c.gaps.slice().sort((a, b) => b.n - a.n)[0];
-      return M.facts([{ k: 'Largest gap', v: F.num(big.n), hl: true, sub: esc(big.k) }, { k: 'Kinds of document short', v: F.num(c.gaps.filter(g => g.n).length) }]); })(),
+      return M.facts([{ k: 'Largest gap', v: F.num(big.n), hl: true, sub: esc(big.k) }, { k: 'Document types with a gap', v: F.num(c.gaps.filter(g => g.n).length) }]); })(),
   });
   const train = M.section({
     title: 'Required training', src: shortOf(sys), note: 'Each course by the share of the team that has finished it.',
     body: U.table({ cols: [{ name: 'Course', w: '32%' }, { name: 'Complete', w: '40%' }, { name: '', n: true }, { name: 'Due', n: true }],
       rows: c.courses.map(x => ({ cells: [`<b>${esc(x.c)}</b>`,
         `<div class="meter${x.pct < 75 ? ' bad' : x.pct < 90 ? ' warn' : ''}"><i style="width:${Math.min(100, x.pct).toFixed(0)}%"></i></div>`,
-        F.pct(x.pct, 0), day(x.due)] })) }),
+        F.pct(x.pct, 0), `<span style="white-space:nowrap">${day(x.due)}</span>`] })) }),
   });
 
   return M.page(head(sys, 'Compliance',
-    `<b>${F.num(now.length)}</b> ${now.length === 1 ? 'person needs' : 'people need'} a renewal now, and ${esc(low.c)} is furthest behind at <b>${F.pct(low.pct, 0)}</b> complete.`) +
+    `<b>${F.num(now.length)}</b> ${now.length === 1 ? 'person needs' : 'people need'} a renewal that is lapsed or due within 30 days. In training, ${esc(low.c)} is furthest behind at <b>${F.pct(low.pct, 0)}</b> complete.`) +
     figs([
       { label: 'Lapsed', value: F.num(lapsed.length), note: 'certifications past due' },
-      { label: 'Due in 30 days', value: F.num(soon.length), note: `${c.expiring.length} due in 90` },
+      { label: 'Due in 30 days', value: F.num(soon.length), note: `${later.length} more within 90 days` },
       { label: 'Document gaps', value: F.num(gaps), note: 'records missing a document' },
       { label: 'Training complete', value: F.pct(avgTrain, 0), note: 'average across required courses' },
     ]) + certs + gapSec + train);

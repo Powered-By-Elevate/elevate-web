@@ -18,15 +18,16 @@
    where it always was: pages in settings.js, scope in query.js, money in
    fmt.js. A sample person is a level with a name on it, nothing more. */
 
-import * as F from './fmt.js?v=c914608e76';
-import { Q } from './query.js?v=c914608e76';
-import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=c914608e76';
-import { scene } from './scenes.js?v=c914608e76';
-import { spark } from './chart.js?v=c914608e76';
-import { PUBLIC } from './site.js?v=c914608e76';
+import * as F from './fmt.js?v=ad4d8aef8f';
+import { Q } from './query.js?v=ad4d8aef8f';
+import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=ad4d8aef8f';
+import { scene } from './scenes.js?v=ad4d8aef8f';
+import { spark } from './chart.js?v=ad4d8aef8f';
+import { PUBLIC } from './site.js?v=ad4d8aef8f';
+import { entityWord } from './settings.js?v=ad4d8aef8f';
 
-export function scopeWord(role) {
-  return { all: 'every company', company: 'one company', units: 'assigned units only',
+export function scopeWord(role, w = entityWord()) {
+  return { all: `every ${w.one}`, company: `one ${w.one}`, units: 'assigned units only',
     own: 'own work only' }[role.scope] || role.scope;
 }
 
@@ -134,7 +135,7 @@ export function signin({ cfg, s, q, ind, tenant, note }) {
         <h1>${esc(company)}</h1>
         <p>${esc(ind.tagline)}</p>
         <ul class="sg-facts">
-          <li><b>${ents.length}</b> ${ents.length === 1 ? 'company' : 'companies'}</li>
+          <li><b>${ents.length}</b> ${ents.length === 1 ? entityWord(ind).one : entityWord(ind).many}</li>
           <li><b>${q.allUnits.length}</b> ${esc(ind.unit.many)}</li>
           ${closed ? `<li>Signed off through <b>${esc(closed)}</b></li>` : ''}
         </ul>
@@ -295,7 +296,7 @@ function row(r, display) {
     style="--w-accent:${r.brand.palette.accent}">
     <span class="ec-mark">${brandMark(r.brand, 32)}</span>
     <span class="ec-id"><b>${esc(ind.company)}</b><span>${esc(ind.name)}</span></span>
-    <span class="ec-scope">${n} ${n === 1 ? 'company' : 'companies'}<small>${r.q.allUnits.length} ${esc(ind.unit.many)}</small></span>
+    <span class="ec-scope">${n} ${n === 1 ? entityWord(ind).one : entityWord(ind).many}<small>${r.q.allUnits.length} ${esc(ind.unit.many)}</small></span>
     <span class="ec-sys">${esc(r.finance || 'Not connected')}</span>
     <span class="ec-close"><span class="ec-pill${r.tentative ? ' warn' : ' good'}">${r.tentative
     ? `${esc(mon(r.month))} tentative` : `Closed ${esc(mon(r.q.closed))}`}</span></span>
