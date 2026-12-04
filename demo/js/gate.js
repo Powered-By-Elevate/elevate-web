@@ -18,12 +18,12 @@
    where it always was: pages in settings.js, scope in query.js, money in
    fmt.js. A sample person is a level with a name on it, nothing more. */
 
-import * as F from './fmt.js?v=cb9cb4cfb3';
-import { Q } from './query.js?v=cb9cb4cfb3';
-import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=cb9cb4cfb3';
-import { scene } from './scenes.js?v=cb9cb4cfb3';
-import { spark } from './chart.js?v=cb9cb4cfb3';
-import { PUBLIC } from './site.js?v=cb9cb4cfb3';
+import * as F from './fmt.js?v=c914608e76';
+import { Q } from './query.js?v=c914608e76';
+import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=c914608e76';
+import { scene } from './scenes.js?v=c914608e76';
+import { spark } from './chart.js?v=c914608e76';
+import { PUBLIC } from './site.js?v=c914608e76';
 
 export function scopeWord(role) {
   return { all: 'every company', company: 'one company', units: 'assigned units only',

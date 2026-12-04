@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=cb9cb4cfb3';
-import * as Safe from './safe.js?v=cb9cb4cfb3';
+import { brandVars } from './color.js?v=c914608e76';
+import * as Safe from './safe.js?v=c914608e76';
 
 const KEY = 'hub.settings.v2';
 
@@ -228,6 +228,12 @@ export class Settings {
     const n = Object.fromEntries(this.statement.pl.map(l => [l.id, l.name]));
     return { gp: n.gp, gm: (this.industry.lines || {}).gp || 'Gross margin', ebitda: n.ebitda, ni: n.ni,
       niLc: n.ni.toLowerCase(), rev: n.rev, cor: n.cor };
+  }
+
+  /* What a page is called here, whether or not this level is offered it (the printed pack
+     names the statement for everyone). */
+  pageName(id) {
+    return ((this.industry.pages || {})[id] || {}).name || this.cfg.product.pages[id].name;
   }
 
   get role() {
