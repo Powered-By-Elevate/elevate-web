@@ -12,9 +12,9 @@
    5. Hairlines, not boxes. One accent for "done", one second tone for "ahead",
       grey for the plan. The same meaning on every page. */
 
-import { esc } from './icons.js?v=93d108965a';
-import * as F from './fmt.js?v=93d108965a';
-import { spark } from './chart.js?v=93d108965a';
+import { esc } from './icons.js?v=ee49532b24';
+import * as F from './fmt.js?v=ee49532b24';
+import { spark } from './chart.js?v=ee49532b24';
 
 export function head({ eyebrow, title, line = '', stamp = '', mark = '' }) {
   return `<header class="cm-head">${mark ? `<span class="cm-mark">${mark}</span>` : ''}
