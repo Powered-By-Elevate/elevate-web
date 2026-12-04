@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=81c2e2c4cd';
-import * as C from '../chart.js?v=81c2e2c4cd';
-import * as U from '../ui.js?v=81c2e2c4cd';
-import { esc, icon } from '../icons.js?v=81c2e2c4cd';
-import { motif } from '../scenes.js?v=81c2e2c4cd';
-import * as M from '../calm.js?v=81c2e2c4cd';
+import * as F from '../fmt.js?v=0aaeb5520e';
+import * as C from '../chart.js?v=0aaeb5520e';
+import * as U from '../ui.js?v=0aaeb5520e';
+import { esc, icon } from '../icons.js?v=0aaeb5520e';
+import { motif } from '../scenes.js?v=0aaeb5520e';
+import * as M from '../calm.js?v=0aaeb5520e';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -411,8 +411,9 @@ export function flags(q, rows, ind) {
       }
     } else if (ind.id === 'retail') {
       if (f.margin && f.margin < ind.model.gm * 100 - 6) {
-        add('Margin down', 'bad', `margin of <b>${F.pct(f.margin)}</b> against a company
-          ${F.pct(ind.model.gm * 100)}`,
+        const mRev = q.revenue([q.view.month]), house = mRev ? (mRev - q.cost([q.view.month])) / mRev * 100 : ind.model.gm * 100;
+        add('Margin down', 'bad', `margin of <b>${F.pct(f.margin)}</b> this month against a company
+          ${F.pct(house)}`,
           (f.sales || 0) * (ind.model.gm * 100 - f.margin) / 100);
       }
     } else if (ind.id === 'restaurants') {
@@ -1438,6 +1439,9 @@ const GRID = {
     says: 'how each project has hired' },
 };
 
+/* OEE and ARR are not words: lower case made them "oee" and "arr" mid sentence. */
+function low(name) { return /^[A-Z]{2,}\b/.test(name) ? name : name.toLowerCase(); }
+
 export function grid(ctx) {
   const { q, s } = ctx;
   const ind = s.industry;
@@ -1456,7 +1460,7 @@ export function grid(ctx) {
   if (!rows.length) {
     return pageHead({ eyebrow: 'Operations', title: name, motif: motif(ind.id, s.data.brand.palette) }) +
       `<section class="panel"><div class="empty">No ${esc(ind.unit.many)} in scope carry
-       ${esc(g.name.toLowerCase())} over these months.</div></section>`;
+       ${esc(low(g.name))} over these months.</div></section>`;
   }
 
   /* who moved, and by how much, over the window */
@@ -1474,7 +1478,11 @@ export function grid(ctx) {
       pct: g.isPct ? null : (from ? (to - from) / Math.abs(from) * 100 : NaN) };
   }).sort((a, b) => a.change - b.change);
 
-  const worst = movers[0], best = movers[movers.length - 1];
+  /* Better is up for most measures and down for a few, and nothing here is flat by assertion. */
+  const gain = m => (g.good === 'high' ? 1 : -1) * m.change;
+  const ranked = movers.slice().sort((a, b) => gain(a) - gain(b));
+  const bottom = ranked[0], top = ranked[ranked.length - 1];
+  const span = m => `${esc(g.fmt(m.from))} to <b>${esc(g.fmt(m.to))}</b>`;
   const lastCol = rows.map(r => r.values[r.values.length - 1]).filter(Number.isFinite);
   const spread = Math.max(...lastCol) - Math.min(...lastCol);
 
@@ -1482,21 +1490,22 @@ export function grid(ctx) {
     eyebrow: 'Operations',
     title: name,
     motif: motif(ind.id, s.data.brand.palette),
-    answer: `Twelve months of <b>${esc(g.name.toLowerCase())}</b>, ${esc(g.says)}.
-      <b>${esc(best.name)}</b> improved most (${esc(g.fmt(best.from))} to <b>${esc(g.fmt(best.to))}</b>).
-      ${worst.change < 0
-      ? `<b>${esc(worst.name)}</b> moved the other way
-         (${esc(g.fmt(worst.from))} to <b>${esc(g.fmt(worst.to))}</b>).`
-      : `Nothing went backwards: the least movement was <b>${esc(worst.name)}</b>,
-         which sat at <b>${esc(g.fmt(worst.to))}</b> throughout.`}
-      The spread across ${esc(ind.unit.many)} this month is <b>${esc(g.fmt(spread))}</b>.`,
+    answer: `Twelve months of <b>${esc(low(g.name))}</b>, ${esc(g.says)}.
+      ${gain(top) > 0
+      ? `<b>${esc(top.name)}</b> improved most (${span(top)}).`
+      : `Nothing improved: <b>${esc(top.name)}</b> held up best (${span(top)}).`}
+      ${top === bottom ? '' : gain(bottom) < 0
+      ? `<b>${esc(bottom.name)}</b> ${gain(top) > 0 ? 'moved the other way' : 'slipped furthest'} (${span(bottom)}).`
+      : gain(bottom) === 0 ? `Nothing went backwards: <b>${esc(bottom.name)}</b> held at <b>${esc(g.fmt(bottom.to))}</b>.`
+        : `Nothing went backwards: the smallest gain was <b>${esc(bottom.name)}</b> (${span(bottom)}).`}
+      The spread across ${esc(ind.unit.many)} this month is <b>${g.isPct ? `${Math.round(spread)} points` : esc(g.fmt(spread))}</b>.`,
   }) + fresh() + `<div class="cm-ops-grid">` +
     /* Fifteen rows open at most, and the charts and the table name the eight
        that moved most (2026-11-17): with every unit listed three times the
        freight grid ran 6,000px, four times the median page. */
     (() => {
       const CAP = 15, cols = months.map(m => F.monthName(m).split(' ')[0]);
-      const hm = rs => C.heatmap({ rows: rs, cols, fmt: g.fmt, label: g.name.toLowerCase(), good: g.good });
+      const hm = rs => C.heatmap({ rows: rs, cols, fmt: g.fmt, label: low(g.name), good: g.good });
       return panel({
         col: 12, title: `${esc(g.name)} by ${esc(ind.unit.one)}, month by month`,
         note: 'One cell per reading, darker for higher. Click a row to open it.',
@@ -1728,6 +1737,11 @@ export function people(ctx) {
   const weakest = withGm.length ? withGm.slice().sort((a, b) => a.gm - b.gm)[0] : null;
   const behind = owners.filter(o => o.position < 0);
   const unit1 = esc(ind.unit.one), unitN = esc(ind.unit.many);
+  /* Only a contract has a billing position and a percent complete. Every other industry
+     printed both at $0 on every card (2026-12-04), so they read what each person's
+     units bring in apiece and their share of the whole instead. */
+  const books = owners.some(o => o.contract);
+  const perUnit = totalRev / rows.length;
 
   return pageHead({
     eyebrow: 'Operations',
@@ -1744,7 +1758,9 @@ export function people(ctx) {
 
     panel({
       col: 12, ico: 'people', title: 'The scorecard', pad: false,
-      note: `Each person's work over the window, then where their ${unitN} stand today. Billing position is what has been billed less what the work has earned, so a negative figure is work done and not yet invoiced.`,
+      note: books
+        ? `Each person's work over the window, then where their ${unitN} stand today. Billing position is what has been billed less what the work has earned, so a negative figure is work done and not yet invoiced.`
+        : `What each person's ${unitN} brought in over the window, the margin kept on it, and how one of their ${unitN} compares with the average one.`,
       body: `<div class="sc">${owners.map(o => {
         const gmGap = Number.isFinite(o.gm) ? o.gm - houseGm : null;
         return `<article class="sc-card${o.flags ? ' has-flag' : ''}">
@@ -1754,13 +1770,17 @@ export function people(ctx) {
           </header>
           <div class="sc-figs">
             <span><i>Revenue</i><b>${F.money(o.rev)}</b>
-              <u>${o.rev >= avg ? 'above' : 'below'} the ${F.money(avg)} average</u></span>
+              <u>${F.money(o.rev) === F.money(avg) ? 'level with' : o.rev >= avg ? 'above' : 'below'} the ${F.money(avg)} average</u></span>
             <span><i>Margin</i><b>${Number.isFinite(o.gm) ? F.pct(o.gm) : '—'}</b>
               <u>${gmGap === null ? '' : `<span class="delta ${gmGap >= 0 ? 'up' : 'down'}">${gmGap >= 0 ? '+' : ''}${gmGap.toFixed(1)}pt</span> on the house`}</u></span>
-            <span><i>Billing position</i><b class="${o.position < 0 ? 'neg' : ''}">${F.money(o.position)}</b>
+            ${books ? `<span><i>Billing position</i><b class="${o.position < 0 ? 'neg' : ''}">${F.money(o.position)}</b>
               <u>${o.position < 0 ? 'behind the work' : 'ahead of the work'}</u></span>
             <span><i>Complete</i><b>${o.complete === null ? '—' : F.pct(o.complete, 0)}</b>
-              <u>${F.money(o.earned)} of ${F.money(o.contract)} earned</u></span>
+              <u>${F.money(o.earned)} of ${F.money(o.contract)} earned</u></span>`
+            : `<span><i>Per ${unit1}</i><b>${F.money(o.rev / o.units)}</b>
+              <u>${o.rev / o.units >= perUnit ? 'above' : 'below'} the ${F.money(perUnit)} average ${unit1}</u></span>
+            <span><i>Share of revenue</i><b>${F.pct(totalRev ? o.rev / totalRev * 100 : 0, 0)}</b>
+              <u>from ${o.units} of ${rows.length} ${unitN}</u></span>`}
           </div>
           <footer>
             <span class="sc-names">${esc(o.names.slice(0, 3).join(', '))}${o.names.length > 3 ? ` and ${o.names.length - 3} more` : ''}</span>
@@ -1769,12 +1789,12 @@ export function people(ctx) {
           </footer>
         </article>`;
       }).join('')}</div>`,
-      foot: `${behind.length} of ${owners.length} are billing behind the work they have done, for ${F.money(Math.abs(behind.reduce((a, o) => a + o.position, 0)))} in all.`,
+      foot: books ? `${behind.length} of ${owners.length} are billing behind the work they have done, for ${F.money(Math.abs(behind.reduce((a, o) => a + o.position, 0)))} in all.` : '',
     }) +
 
     panel({
       col: 12, ico: 'bars', title: 'Load against margin',
-      note: 'Across is what they carry, up is the margin it earns. The line is the house margin, so anyone below it is carrying work that pays less than the company average.',
+      note: `Across is what they carry, up is the margin it earns. The line is the house margin, so anyone below it carries ${unitN} that keep less than the company average.`,
       body: C.scatter({
         points: withGm.map(o => ({ x: o.rev, y: o.gm, name: o.name })),
         xFmt: v => F.money(v), yFmt: v => F.pct(v, 0),
@@ -1791,11 +1811,11 @@ export function season(ctx) {
   const ind = s.industry;
   const months = q.months;
   const key = { construction: 'rev', education: 'enrolled', retail: 'sales', restaurants: 'covers',
-    industrial: 'produced', logistics: 'miles', tech: 'arr', healthcare: 'visits', econdev: 'hired' }[ind.id] || 'rev';
+    industrial: 'produced', logistics: 'miles', tech: 'newArr', healthcare: 'visits', econdev: 'hired' }[ind.id] || 'rev';
   const label = { construction: 'Earned revenue', education: 'Students enrolled',
     retail: 'Net sales', restaurants: 'Covers', industrial: 'Units produced', logistics: 'Miles',
-    tech: 'ARR', healthcare: 'Patient visits', econdev: 'Jobs filled' }[ind.id] || 'Revenue';
-  const money = ['rev', 'sales', 'arr'].includes(key);
+    tech: 'New ARR', healthcare: 'Patient visits', econdev: 'Jobs filled' }[ind.id] || 'Revenue';
+  const money = ['rev', 'sales', 'newArr'].includes(key);
   const fmt = v => money ? F.money(v) : F.num(v, 0);
 
   const years = [...new Set(months.map(m => m.slice(0, 4)))].sort();
@@ -1825,17 +1845,19 @@ export function season(ctx) {
     eyebrow: 'Operations',
     title: 'Pattern by month',
     motif: motif(ind.id, s.data.brand.palette),
-    answer: `<b>${esc(label)}</b> peaks in <b>${esc(peak)}</b> and bottoms in
-      <b>${esc(trough)}</b>, a swing of <b>${F.pct(swing, 0)}</b> between them.
+    answer: `<b>${esc(label)}</b>: the high month is <b>${esc(peak)}</b> and the low is
+      <b>${esc(trough)}</b>, <b>${F.pct(swing, 0)}</b> of an average month apart.
       ${swing > 30
-        ? 'A business this seasonal cannot be read month on month: the calendar moves it more than the work does.'
-        : 'The calendar moves this business less than the work does, so a month-on-month read is fair.'}`,
+        ? 'A business this seasonal cannot be read month on month: compare a month with the same month a year earlier.'
+        : swing > 10
+          ? 'The calendar moves this business enough to matter, so check the same month last year before calling a change real.'
+          : 'The calendar barely moves this business, so a month-on-month read is fair.'}`,
   }) + fresh() + `<div class="cm-ops-grid">` +
     panel({
       col: 12, title: `${esc(label)} by calendar month`,
       note: 'One row per year. Reading down a column shows the same month in different years.',
       body: C.heatmap({
-        rows, cols: MON, fmt, label: label.toLowerCase(), rowWidth: 70,
+        rows, cols: MON, fmt, label: low(label), rowWidth: 70,
       }),
       foot: `A gap is a month the extract does not reach, not a month of nothing.`,
     }) +
@@ -1868,14 +1890,14 @@ export function season(ctx) {
           <i style="background:var(--accent-lift);opacity:1;margin-left:14px"></i><span>below it</span>
         </div>
         <p>Every bar is one calendar month measured against the AVERAGE month of
-          this extract, so the baseline is not zero ${esc(label.toLowerCase())}, it is a
+          this extract, so the baseline is not zero ${esc(low(label))}, it is a
           normal month. ${esc(peak)} runs <b>${F.pct(Math.max(...shape.filter(Number.isFinite)), 0)}</b>
-          richer than normal and ${esc(trough)} runs
-          <b>${F.pct(Math.abs(Math.min(...shape.filter(Number.isFinite))), 0)}</b> leaner.
+          above a normal month and ${esc(trough)} runs
+          <b>${F.pct(Math.abs(Math.min(...shape.filter(Number.isFinite))), 0)}</b> below it.
           A bar below the line is the calendar, not a month that went wrong.</p>
       </div>`,
-      foot: `This is why a pace read as a share of the year gone can mislead: by
-        ${esc(peak)} a seasonal business is further through its year than the calendar says.`,
+      foot: swing > 30 ? `This is why a pace read as a share of the year gone can mislead: a
+        seasonal business is not a twelfth of the way through its year each month.` : '',
     }) + `</div>`;
 }
 
