@@ -664,7 +664,7 @@ function busy(on){b.disabled=on;e.readOnly=on;}
 function toCode(){step='code';labelText('Six-digit code');e.value='';e.type='text';e.setAttribute('inputmode','numeric');e.setAttribute('autocomplete','one-time-code');e.setAttribute('maxlength','7');e.placeholder='123456';b.innerHTML='Sign in &rarr;';
 say('ok','If '+who+' is registered, a code is on its way from hello@elevatemanagedservices.com. It works for 10 minutes.');
 var a=document.createElement('a');a.href='#';a.textContent=' Use a different email';a.addEventListener('click',function(ev){ev.preventDefault();toEmail();});m.appendChild(a);e.focus();}
-function toEmail(){step='email';labelText('Work email');e.type='email';e.setAttribute('inputmode','email');e.setAttribute('autocomplete','email');e.removeAttribute('maxlength');e.placeholder='name@company.com';e.value=who;b.innerHTML='Continue &rarr;';say('','');e.focus();}
+function toEmail(){step='email';labelText('Email');e.type='email';e.setAttribute('inputmode','email');e.setAttribute('autocomplete','email');e.removeAttribute('maxlength');e.placeholder='name@company.com';e.value=who;b.innerHTML='Continue &rarr;';say('','');e.focus();}
 f.addEventListener('submit',function(ev){ev.preventDefault();var v=(e.value||'').trim();
 if(step==='email'){v=v.toLowerCase();
 if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){say('bad','Enter your email address, like name@company.com.');e.focus();return;}
@@ -691,9 +691,9 @@ else{toEmail();say('bad','That code has expired. Enter your email to get a new o
 <div class="signin__card card">
 <div class="eyebrow">Client sign-in</div>
 <h1>Sign in to your <span class="it">dashboard.</span></h1>
-<p class="lede">Enter your work email and we will take you to your company's BI Dashboard.</p>
+<p class="lede">Enter your email and we will take you to your company's BI Dashboard.</p>
 <form id="signinForm" novalidate>
-<label for="email">Work email</label>
+<label for="email">Email</label>
 <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com" required>
 <button class="btn btn--teal" type="submit">Continue &rarr;</button>
 </form>
@@ -746,7 +746,7 @@ body:JSON.stringify({_cc:CC,_subject:'Website inquiry: '+subj,_template:'table',
 <form id="contactForm" novalidate>
 <div class="fgrid">
 <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required></div>
-<div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
 <div class="field"><label for="phone">Phone <small>optional</small></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
 <div class="field"><label for="organization">Company or school</label><input id="organization" name="organization" autocomplete="organization"></div>
 <div class="field full"><label for="topic">What can we help with?</label><select id="topic" name="topic">{opts}</select></div>

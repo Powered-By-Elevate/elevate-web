@@ -472,10 +472,10 @@ def portal():
     i = src.find("getElementById('signinForm')")
     js = src[src.rfind("<script", 0, i):src.find("</script>", i) + 9] if i > 0 else ""
     # Matt, 2026-11-18: the BI Dashboard page now does the showing, so the portal is the sign-in.
-    body = f"""{phero("Client Portal", "Sign In to Your <span class='hl'>Dashboard</span>", "Enter your work email and we will take you to your company's dashboard.")}
+    body = f"""{phero("Client Portal", "Sign In to Your <span class='hl'>Dashboard</span>", "Enter your email and we will take you to your company's dashboard.")}
 <section class="sec"><div class="shell two" style="align-items:stretch">
 <div class="signin-box"><span class="eyebrow">Client sign-in</span><h2 class="h2">Welcome <span class="hl">Back</span></h2>
-<form id="signinForm" class="form" novalidate><label for="email">Work email<input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com" required></label>
+<form id="signinForm" class="form" novalidate><label for="email">Email<input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com" required></label>
 <div><button class="btn btn--teal" type="submit">Continue &rarr;</button></div></form>
 <p id="msg" class="msg" role="status" aria-live="polite"></p>
 <p class="small-note">Trouble signing in? Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>

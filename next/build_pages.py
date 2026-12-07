@@ -297,10 +297,10 @@ def portal():
     src = B.portal()
     i = src.find("getElementById('signinForm')")
     js = src[src.rfind("<script", 0, i):src.find("</script>", i) + 9] if i > 0 else ""
-    body = f'''{phero("Client portal", "Sign in to <em>your dashboard.</em>", "Enter your work email and we will take you to your company&rsquo;s dashboard.")}
+    body = f'''{phero("Client portal", "Sign in to <em>your dashboard.</em>", "Enter your email and we will take you to your company&rsquo;s dashboard.")}
 <section class="sec" style="padding-top:0"><div class="shell portal-grid"><div class="panel" style="display:grid;gap:20px;align-content:start">
 <span class="eyebrow">Client sign-in</span><h2 class="h2">Welcome <em>back.</em></h2>
-<form id="signinForm" class="form" novalidate><label for="email">Work email<input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com" required></label>
+<form id="signinForm" class="form" novalidate><label for="email">Email<input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com" required></label>
 <div><button class="btn btn--teal" type="submit">Continue &rarr;</button></div></form>
 <p id="msg" class="msg" role="status" aria-live="polite"></p>
 <p class="small-note">Trouble signing in? Email <a href="mailto:{B.EMAIL}">{B.EMAIL}</a>.</p></div>
