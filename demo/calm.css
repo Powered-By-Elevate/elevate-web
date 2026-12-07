@@ -460,3 +460,28 @@
 .cm-hr-one { display: grid; gap: 10px; }
 .cm-h2 { text-wrap: balance; }
 :root[data-theme="dark"] .face { background: color-mix(in srgb, var(--accent) 30%, var(--paper)); color: #e8f1f8; }
+
+/* a client's own logo beside the page title: whole, never cropped, and on a light plate in the
+   dark theme so a dark mark still reads */
+.cm-mark img { width: 100%; height: 100%; object-fit: contain; }
+:root[data-theme="dark"] .cm-mark:has(img) { background: #fff; border-radius: 10px; padding: 4px; }
+
+/* the home figures fill their row whatever their count: three figures are three columns, never
+   three and an empty fourth */
+.cm-strip .strip:has(> .strip-item:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cm-strip .strip:has(> .strip-item:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cm-strip .strip:has(> .strip-item:only-child) { grid-template-columns: minmax(0, 1fr); }
+
+/* an open figure menu is never clipped by the strip's rounded corners */
+.cm-strip .strip:has(.strip-item.open) { overflow: visible; }
+.cm-strip .strip-item:first-child { border-radius: 12px 0 0 12px; }
+.cm-strip .strip-item:last-child { border-radius: 0 12px 12px 0; }
+.cm-strip .strip-item:only-child { border-radius: 12px; }
+@media (max-width: 900px) { .cm-strip .strip-item:first-child, .cm-strip .strip-item:last-child { border-radius: 0; } }
+
+/* the open figure menu sits above the sections that follow the strip */
+.cm-strip:has(.strip-item.open) { position: relative; z-index: 60; }
+a.rail-switch { text-decoration: none; }
+
+/* on the home strip the small chart sits under its figure and its note, never across them */
+.cm-strip .strip-spark { position: static; display: block; margin-top: 10px; max-width: 220px; }
