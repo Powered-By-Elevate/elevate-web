@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=d87f5a8f68';
-import * as C from '../chart.js?v=d87f5a8f68';
-import * as U from '../ui.js?v=d87f5a8f68';
-import * as M from '../calm.js?v=d87f5a8f68';
-import { esc, icon } from '../icons.js?v=d87f5a8f68';
-import { link as safeLink } from '../safe.js?v=d87f5a8f68';
+import * as F from '../fmt.js?v=991a4dd6aa';
+import * as C from '../chart.js?v=991a4dd6aa';
+import * as U from '../ui.js?v=991a4dd6aa';
+import * as M from '../calm.js?v=991a4dd6aa';
+import { esc, icon } from '../icons.js?v=991a4dd6aa';
+import { link as safeLink } from '../safe.js?v=991a4dd6aa';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -362,6 +362,27 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
       rows: units.map(x => ({ cells: [`<b>${esc(x.u.short || x.u.name)}</b>`, F.money(x.v), F.pct(x.v / Math.max(1, unitTot) * 100, 0)] })) }) : '',
     foldLabel: `All ${units.length} ${esc(ind.unit.many)}`,
   });
+  /* An organization whose units are other companies' projects does not charge its payroll to them,
+     so that ranking put invented labor dollars against real names. `byDepartment` reads payroll
+     by the organization's own departments instead (OneSpartanburg, 2026-12-07). */
+  const byDept = !!(ind.pages && ind.pages['hr-payroll'] && ind.pages['hr-payroll'].byDepartment);
+  const deptPay = (() => {
+    const all = roster(q), base = d => all.filter(r => r.d === d).reduce((a, r) => a + payOf(q, r).base, 0);
+    const tot = all.reduce((a, r) => a + payOf(q, r).base, 0) || 1, inView = pay.allIn / 12 * months.length;
+    return p.departments.map(d => ({ name: d.name, n: all.filter(r => r.d === d.name).length, v: inView * base(d.name) / tot }))
+      .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  })();
+  const deptTot = deptPay.reduce((a, x) => a + x.v, 0);
+  const laborDept = M.section({
+    title: 'Where payroll goes', src: shortOf(sys),
+    note: `Pay, taxes and benefits by department over the ${esc(per.toLowerCase())} in view.`,
+    body: C.hbars({ rows: deptPay.map(x => ({ name: x.name, value: x.v, note: F.pct(x.v / Math.max(1, deptTot) * 100, 0) })), fmt: v => F.money(v) }),
+    aside: deptPay.length ? M.facts([
+      { k: 'Payroll in view', v: F.money(deptTot), hl: true, sub: 'all in' },
+      { k: 'Largest', v: F.money(deptPay[0].v), sub: `${esc(deptPay[0].name)} · ${plural(deptPay[0].n, 'person', 'people')}` },
+      { k: 'A person, on average', v: F.money(deptTot / Math.max(1, roster(q).length)), sub: 'over the same months' },
+    ]) : '',
+  });
   const ot = M.section({
     title: 'Overtime by department', src: shortOf(sys), note: 'Hours past forty a week this pay period, hourly staff only.',
     body: otDept.length > 1 ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` })
@@ -386,12 +407,14 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
     `The next run pays <b>${F.num(pr.people)}</b> people on <b>${dayY(pr.payday)}</b>, ${moved >= 0 ? 'up' : 'down'} <b>${F.money(Math.abs(moved))}</b> on the last run.`) +
     figs([
       { label: 'Payroll a year', value: F.money(pay.allIn), note: 'all in, taxes and benefits' },
-      ...(pay.direct ? [
+      ...(pay.direct && !byDept ? [
         { label: 'Direct labor a year', value: F.money(pay.direct), note: `charged to the ${esc(ind.unit.many)}` },
         { label: 'Overhead payroll', value: F.money(pay.overhead), note: `everyone not charged to a ${esc(ind.unit.one)}` },
       ] : []),
+      ...(byDept ? [{ label: 'Payroll a month', value: F.money(pay.allIn / 12), note: 'all in, on average' },
+        { label: 'People paid', value: F.num(pr.people), note: 'on the next run' }] : []),
       { label: 'Checks that moved', value: F.num(pr.variances.length), note: 'since the last run' },
-    ]) + run + labor + (otHrs > 0 ? ot : '') + changes);
+    ]) + run + (byDept ? laborDept : labor) + (otHrs > 0 ? ot : '') + changes);
 });
 
 /* ------------------------------------------------------ Time & attendance */
