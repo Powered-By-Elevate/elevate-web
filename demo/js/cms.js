@@ -8,12 +8,12 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
-import * as U from './ui.js?v=be9d513a63';
-import * as F from './fmt.js?v=be9d513a63';
-import { esc, icon, brandMark, connTile } from './icons.js?v=be9d513a63';
-import { paletteFrom, contrast, mix } from './settings.js?v=be9d513a63';
-import { statusWord } from './pages/misc.js?v=be9d513a63';
-import { locked } from './site.js?v=be9d513a63';
+import * as U from './ui.js?v=e585bf9595';
+import * as F from './fmt.js?v=e585bf9595';
+import { esc, icon, brandMark, connTile } from './icons.js?v=e585bf9595';
+import { paletteFrom, contrast, mix } from './settings.js?v=e585bf9595';
+import { statusWord } from './pages/misc.js?v=e585bf9595';
+import { locked } from './site.js?v=e585bf9595';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
@@ -200,6 +200,13 @@ function brandTab(ctx) {
   });
 }
 
+/* what a client can connect themselves, and whether it is connected right now (app.js liveConnections) */
+function flowFor(s, c) {
+  const f = s.tenant && s.tenant.connect && s.tenant.connect.flows && s.tenant.connect.flows[c.id];
+  return typeof f === 'string' && /^\/[a-z0-9/_-]+$/.test(f) ? f : '';
+}
+function isOn(s, c) { return flowFor(s, c) && s.live ? !!s.live[c.id] : s.isOn(c.id); }
+
 function connsTab(ctx) {
   const { s, cfg } = ctx;
   const cats = cfg.connectors.categories;
@@ -210,7 +217,15 @@ function connsTab(ctx) {
     title: 'What BI reads',
     note: s.tenant ? 'What BI is connected to. A page whose source is not connected says so rather than showing a number from nowhere.'
       : `Where every figure in this demo comes from. Finance, CRM, marketing and pipeline are read from the company's own software with no manual entry. Documents and HR are hosted inside BI. Read only in the demo.`,
-    body: `<div class="strip" style="margin:4px 0 0">
+    /* a client's own Hub says what is connected in one line: the nine category tiles are for the
+       demo, where the breadth is the point */
+    body: s.tenant ? (() => {
+      const live = counts.flatMap(x => s.connectorsIn(x.c.id).filter(k => isOn(s, k)));
+      return `<p class="conn-sum">${live.length
+        ? `<b>${live.length} connected:</b> ${esc(live.map(k => k.name).join(', '))}.`
+        : 'Nothing is connected yet.'} Pick any software below to connect it.</p>${s.flash
+        ? `<p class="conn-flash">${esc(s.flash)}</p>` : ''}`;
+    })() : `<div class="strip" style="margin:4px 0 0">
       ${counts.map(x => `<div class="strip-item">
         <div class="strip-label">${esc(x.c.name)}</div>
         <div class="strip-value">${x.on}<span class="u">/${x.all}</span></div>
@@ -219,7 +234,7 @@ function connsTab(ctx) {
         : (x.c.required ? '<b style="color:var(--bad)">Required</b>' : 'Not connected')}</div>
       </div>`).join('')}
     </div>`,
-    foot: missing.length
+    foot: s.tenant ? '' : missing.length
       ? `${missing.length} ${missing.length === 1 ? 'category has' : 'categories have'} nothing connected.
          Where a company runs nothing at all, the recommended option in each category below is the one we put forward.`
       : 'Every category has something behind it.',
@@ -228,7 +243,7 @@ function connsTab(ctx) {
   const sections = cats.map(cat => {
     const list = s.connectorsIn(cat.id);
     if (!list.length) return '';
-    const on = list.filter(c => s.isOn(c.id));
+    const on = list.filter(c => isOn(s, c));
     const recs = list.filter(c => c.recommend);
     return `<section class="cat">
       <div class="cat-head">
@@ -236,8 +251,7 @@ function connsTab(ctx) {
         ${on.length ? U.statusTag(`${on.length} connected`, 'good')
       : U.statusTag(cat.required ? 'Required, nothing connected' : 'Nothing connected', cat.required ? 'bad' : '')}
       </div>
-      <p class="blurb">${esc(cat.blurb)}${!on.length && recs.length
-      ? ` <b>If you run none of these, we would put forward ${esc(recs.map(r => r.name).join(' or '))}.</b>` : ''}</p>
+      <p class="blurb">${esc(cat.blurb)}</p>
       <div class="conns">
         ${list.sort(sortConns).map(c => connCard(c, s)).join('')}
       </div>
@@ -266,24 +280,26 @@ function sortConns(a, b) {
 }
 
 function connCard(c, s) {
-  const on = s.isOn(c.id);
-  return `<article class="conn" data-on="${on}">
-    <div class="conn-top">
-      ${connTile(c)}
-      <div style="min-width:0">
-        <div class="conn-name">${esc(c.name)}</div>
-        <div class="conn-meta">${esc(c.api)}</div>
-      </div>
-    </div>
-    <div class="conn-note">${esc(c.note)}</div>
-    <div class="conn-foot">
-      <span class="tag ${c.status === 'live' ? 'good' : c.status === 'built' ? 'warn' : ''}">
-        <i class="dot"></i>${esc(statusWord(c.status))}</span>
-      ${c.recommend ? `<span class="tag">${icon('bolt', 12)}We recommend</span>` : ''}
-      ${locked(s) || s.tenant ? (on ? '<span class="tag good"><i class="dot"></i>Connected</span>' : '') : on
-      ? U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true })
-      : U.btn('Connect', { act: 'connect', arg: c.id, kind: 'primary', sm: true, ico: 'link' })}
-    </div>
+  /* Matt, 2026-12-07: "the integrations page shouldnt have such large objects, mostly just the name
+     and the logo under each category with a connect button or connected". The note, the route and
+     whether the adapter is live, built or cataloged are one click away in the sheet, and in the
+     card's own tooltip. The route stays in the markup, hidden, because the search reads it. */
+  const on = isOn(s, c), flow = flowFor(s, c);
+  const to = on && flow && s.live && s.live[c.id] && s.live[c.id].company;
+  const tip = to ? `Connected to ${to}. Click to disconnect.`
+    : `${c.note} (${statusWord(c.status)}${c.recommend ? ', we recommend it' : ''})`;
+  const action = on
+    ? (flow ? U.btn('Connected', { act: 'conn-off', arg: c.id, sm: true })
+      : locked(s) || s.tenant ? '<span class="conn-on"><i class="dot"></i>Connected</span>'
+        : U.btn('Connected', { act: 'disconnect', arg: c.id, sm: true }))
+    : locked(s) ? ''
+      : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`
+        : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
+  return `<article class="conn" data-on="${on}" title="${esc(tip)}">
+    ${connTile(c)}
+    <div class="conn-name">${esc(c.name)}</div>
+    <span class="conn-meta" hidden>${esc(c.api)}</span>
+    ${action}
   </article>`;
 }
 
@@ -318,7 +334,9 @@ export function connectSheet(c, s) {
     </div>
     <div class="sheet-foot">
       <button class="btn ghost" data-act="sheet-close">Cancel</button>
-      ${U.btn('Connect', { act: 'connect-go', arg: c.id, kind: 'primary', ico: 'link' })}
+      ${s.tenant
+    ? `<a class="btn primary" href="mailto:hello@elevatemanagedservices.com?subject=${encodeURIComponent(`Connect ${c.name} for ${s.data.company}`)}">Ask Elevate to connect this</a>`
+    : U.btn('Connect', { act: 'connect-go', arg: c.id, kind: 'primary', ico: 'link' })}
     </div>
   </div>`;
 }
@@ -455,13 +473,16 @@ function levelsTab(ctx) {
           <b>Who is at this level</b>
           ${people.length
           ? `<div class="chips">${people.map((who, idx) =>
-            `<span class="chip">${esc(who)}<button data-act="person-del"
+            `<span class="chip" title="${esc(who)}">${esc(who.replace(/\s*<[^>]*>\s*$/, ''))}${/<([^>]+)>\s*$/.test(who)
+              ? `<small class="chip-mail">${esc(who.match(/<([^>]+)>\s*$/)[1])}</small>` : ''}<button data-act="person-del"
                data-arg="${esc(r.id)}:${idx}" aria-label="Remove ${esc(who)}">${icon('close', 11)}</button></span>`).join('')}</div>`
           : `<p class="muted small">Nobody yet. ${(r.titles || []).length
             ? `Usually ${esc((r.titles || []).slice(0, 3).join(', '))}.` : ''}</p>`}
           <div class="lvl-add">
-            <input type="text" data-person="${esc(r.id)}" placeholder="Name or email"
-              aria-label="Add someone to ${esc(r.name)}">
+            <input type="text" data-person="${esc(r.id)}" placeholder="Full name" autocomplete="off"
+              aria-label="Name of the person to add to ${esc(r.name)}">
+            <input type="email" data-person-email="${esc(r.id)}" placeholder="Email they sign in with" autocomplete="off"
+              aria-label="Email of the person to add to ${esc(r.name)}">
             ${U.btn('Add', { act: 'person-add', arg: r.id, sm: true })}
           </div>
         </div>

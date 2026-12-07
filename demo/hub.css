@@ -740,6 +740,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 }
 .chip button:hover { background: var(--bad-tint); color: var(--bad); }
 .lvl-add { display: flex; gap: 7px; flex-wrap: wrap; }
+.lvl-add input.bad { outline: 2px solid var(--bad, #b3261e); outline-offset: 1px; }
+.chip .chip-mail { margin-left: 7px; font-size: .86em; opacity: .7; font-weight: 400; }
 .lvl-add input {
   flex: 1 1 200px; max-width: 280px; font: inherit; font-size: 13px;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 9px; padding: 7px 10px;
@@ -2488,3 +2490,21 @@ body.embedded { --fit: 1; }
 .conn-count { font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
 .conn-none { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--ground); color: var(--ink-soft); font-size: 14px; }
 .conn[hidden], .cat[hidden] { display: none; }
+
+:root[data-theme="dark"] .pill-mark:has(img) { background: #fff; }
+
+/* the integrations list: a logo, a name and one action per software, nothing else */
+.conns { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.conn { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px 8px 9px; box-shadow: none; min-width: 0; }
+.conn:hover { box-shadow: var(--shadow-sm); }
+.conn .conn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn .btn { flex: none; }
+.conn-on { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--good); white-space: nowrap; }
+.conn-on .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.cat .blurb { margin: 2px 0 10px; font-size: 12.5px; color: var(--ink-faint); }
+
+.conn-sum { margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
+.conn-sum b { color: var(--ink); }
+
+.conn-flash { margin: 10px 0 0; padding: 9px 12px; border-radius: 9px; background: var(--warn-tint); color: var(--warn); font-size: 13.5px; }
+.conn a.btn { text-decoration: none; }

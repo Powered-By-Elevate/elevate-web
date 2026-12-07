@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=be9d513a63';
-import { Q, loadData } from './query.js?v=be9d513a63';
-import * as F from './fmt.js?v=be9d513a63';
-import * as C from './chart.js?v=be9d513a63';
-import * as U from './ui.js?v=be9d513a63';
-import { esc, icon, brandMark } from './icons.js?v=be9d513a63';
-import { financePages } from './pages/finance.js?v=be9d513a63';
-import { opsPages } from './pages/ops.js?v=be9d513a63';
-import { miscPages } from './pages/misc.js?v=be9d513a63';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=be9d513a63';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=be9d513a63';
-import * as Chooser from './chooser.js?v=be9d513a63';
-import * as World from './world.js?v=be9d513a63';
-import * as Gate from './gate.js?v=be9d513a63';
-import * as Site from './site.js?v=be9d513a63';
+import { Settings, paletteFrom } from './settings.js?v=e585bf9595';
+import { Q, loadData } from './query.js?v=e585bf9595';
+import * as F from './fmt.js?v=e585bf9595';
+import * as C from './chart.js?v=e585bf9595';
+import * as U from './ui.js?v=e585bf9595';
+import { esc, icon, brandMark } from './icons.js?v=e585bf9595';
+import { financePages } from './pages/finance.js?v=e585bf9595';
+import { opsPages } from './pages/ops.js?v=e585bf9595';
+import { miscPages } from './pages/misc.js?v=e585bf9595';
+import { hrPages, HR_PAGES, payOf } from './pages/hr.js?v=e585bf9595';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=e585bf9595';
+import * as Chooser from './chooser.js?v=e585bf9595';
+import * as World from './world.js?v=e585bf9595';
+import * as Gate from './gate.js?v=e585bf9595';
+import * as Site from './site.js?v=e585bf9595';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -61,6 +61,10 @@ async function boot() {
   if (!product.tenant) await Chooser.loadCards(base);
   app.s = new Settings(app.cfg).load();
   app.s.apply();
+  /* Matt, 2026-12-07: "when i refresh the settings page, it always resets back to brand and
+     identity instead of resetting to where i was". The tab is kept for this browser tab. */
+  try { app.subtab = sessionStorage.getItem('hub.subtab') || app.subtab; } catch (err) { /* blocked store */ }
+  liveConnections();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -484,7 +488,9 @@ function rail(pages) {
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
-      ${s.tenant && s.tenant.level ? '' : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
+      ${s.tenant && s.tenant.level
+    ? (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
+    : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
     </div>`;
@@ -547,10 +553,10 @@ function bar() {
     ${who && who.kind === 'staff' ? `<button class="pill pill-back" data-act="console"
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
     ${one ? `<span class="pill pill-still" ${off}>
-      <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
+      <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>
     </span>` : `<button class="pill" ${off} data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
-      <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
+      <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>${caret()}
     </button>`}
     <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
@@ -837,10 +843,42 @@ function placeKpi(slot, id) {
 
 /* Put a person at a level. Shared by the Add button and the Enter key, so the
    two cannot behave differently. */
+function keepTab() { try { sessionStorage.setItem('hub.subtab', app.subtab); } catch (err) { /* blocked store */ } }
+
+/* A client's Hub served behind the portal can connect its own software. The portal says what is
+   really connected (names and dates, never a key), and that answer, once it arrives, is what the
+   Integrations page shows for the software the portal can connect. */
+function connectRoutes() {
+  const c = (app.s && app.s.tenant && app.s.tenant.connect) || {};
+  const ok = v => typeof v === 'string' && /^\/[a-z0-9/_-]+$/.test(v);
+  const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => ok(v)));
+  return { status: ok(c.status) ? c.status : '', flows: pick(c.flows), off: pick(c.off) };
+}
+function liveConnections() {
+  const r = connectRoutes();
+  const q = new URLSearchParams(location.search);
+  if (q.has('connect')) {
+    const v = q.get('connect');
+    app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
+      : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.' : '';
+    app.subtab = 'conns'; keepTab();
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+  if (!r.status) return;
+  fetch(r.status, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : null))
+    .then(d => { if (d && d.connected) { app.s.live = d.connected; if (app.page === 'settings') render(); } })
+    .catch(() => { /* the page keeps what the build says */ });
+}
+
 function addPerson(roleId) {
   const box = document.querySelector(`[data-person="${roleId}"]`);
-  const who = (box?.value || '').trim();
-  if (!who) { box?.focus(); return; }
+  const mailBox = document.querySelector(`[data-person-email="${roleId}"]`);
+  const name = (box?.value || '').trim();
+  const mail = (mailBox?.value || '').trim().toLowerCase();
+  if (!name) { box?.focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { mailBox?.focus(); mailBox?.classList.add('bad'); return; }
+  const who = `${name} <${mail}>`;
   const r = app.s.data.roles.find(x => x.id === roleId);
   if (!r) return;
   r.people = [...(r.people || []), who];
@@ -880,7 +918,7 @@ function menuBody(kind) {
       const dead = !allowed && e.id === '*';
       return `<button class="menu-item" data-act="pick-entity" data-arg="${esc(e.id)}"
         aria-selected="${(s.data.entity || '*') === e.id}" ${dead ? 'disabled' : ''}>
-        <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
+        <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
         <span>${esc(e.name)}<small>${esc(dead ? 'Not at this view level' : (e.kind || ''))}</small></span>
       </button>`;
     }).join('');
@@ -973,7 +1011,7 @@ async function onClick(ev) {
   switch (act) {
     case 'go': closeMenu(); closeSheet(); go(arg); break;
     /* straight to Settings, Integrations: 'See every connection' used to land on Brand & identity */
-    case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; go('settings'); scrollTo(0, 0); break;
+    case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; keepTab(); go('settings'); scrollTo(0, 0); break;
     case 'chooser':
       closeMenu(); closeSheet();
       /* from the console, the front door replaces it rather than sitting on it */
@@ -1094,7 +1132,13 @@ async function onClick(ev) {
       app.s.useIndustry(arg);
       await useIndustry(arg);
       go('fin-dash'); render(); break;
-    case 'settab': app.subtab = arg; render(); break;
+    case 'settab': app.subtab = arg; keepTab(); render(); break;
+    case 'conn-off': {
+      const off = connectRoutes().off[arg], c = app.s.connector(arg);
+      if (!off || !confirm(`Disconnect ${c ? c.name : 'this'}? The Hub keeps the figures it already has and stops reading new ones.`)) break;
+      fetch(off, { method: 'POST', credentials: 'same-origin' }).then(() => liveConnections()).catch(() => liveConnections());
+      break;
+    }
     case 'connect': if (Site.locked(app.s)) break; {
       const c = app.s.connector(arg);
       if (c) openSheet(connectSheet(c, app.s));
@@ -1464,6 +1508,11 @@ function ties() {
     worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
     worstWon: Math.max(...out.map(o => Math.abs(o.wonVsNew))),
     deals: ((q.data.pipeline || {}).rows || []).length,   // open in the pipeline, for the gate
+    /* people paid at or above the person they report to (0: a manager out-earns their team) */
+    overBoss: (() => {
+      const r = (q.data.people || {}).hr ? q.data.people.hr.roster : [], by = new Map(r.map(x => [x.n, x]));
+      return r.filter(x => x.mgr && by.has(x.mgr) && payOf(q, x).base >= payOf(q, by.get(x.mgr)).base).length;
+    })(),
     months: out.length,
   };
 }
