@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=d87f5a8f68';
-import { mix } from './color.js?v=d87f5a8f68';
+import { esc, hash } from './icons.js?v=991a4dd6aa';
+import { mix } from './color.js?v=991a4dd6aa';
 
 /* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
    drawn it again at the width its panel gave it, which is what keeps text one size.
@@ -1322,7 +1322,7 @@ function clearCursor(root) {
 function heatmap(opts) {
   const {
     rows = [], cols = [], fmt = v => v, height = null,
-    label = '', good = 'high', rowWidth = 150,
+    label = '', good = 'high', rowWidth = 150, show = false,
   } = opts;
   if (!rows.length || !cols.length) return `<div class="empty">Nothing to draw yet.</div>`;
 
@@ -1360,6 +1360,12 @@ function heatmap(opts) {
       const score = good === 'high' ? t : 1 - t;
       svg += `<rect x="${x}" y="${y}" width="${cw}" height="${cell}" rx="3"
         fill="var(--accent)" opacity="${band(score)}"><title>${esc(r.name)} · ${esc(cols[ci])}: ${esc(fmt(v))}</title></rect>`;
+      /* `show` prints the figure in the square where it fits (a cohort grid is read by its
+         numbers): the ink for an accent fill on the two solid steps, the page's ink on the pale ones. */
+      if (show && cw >= 40) {
+        svg += `<text x="${x + cw / 2}" y="${y + cell * 0.66}" text-anchor="middle" pointer-events="none"
+          style="font-size:11px;fill:var(${band(score) >= 0.76 ? '--on-accent' : '--ink'})">${esc(fmt(v))}</text>`;
+      }
     });
   });
   svg += `</svg>`;
