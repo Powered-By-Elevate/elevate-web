@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=1463c6ba3c';
-import { Q, loadData } from './query.js?v=1463c6ba3c';
-import * as F from './fmt.js?v=1463c6ba3c';
-import * as C from './chart.js?v=1463c6ba3c';
-import * as U from './ui.js?v=1463c6ba3c';
-import { esc, icon, brandMark } from './icons.js?v=1463c6ba3c';
-import { financePages } from './pages/finance.js?v=1463c6ba3c';
-import { opsPages } from './pages/ops.js?v=1463c6ba3c';
-import { miscPages } from './pages/misc.js?v=1463c6ba3c';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=1463c6ba3c';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=1463c6ba3c';
-import * as Chooser from './chooser.js?v=1463c6ba3c';
-import * as World from './world.js?v=1463c6ba3c';
-import * as Gate from './gate.js?v=1463c6ba3c';
-import * as Site from './site.js?v=1463c6ba3c';
+import { Settings, paletteFrom } from './settings.js?v=814e4e917c';
+import { Q, loadData } from './query.js?v=814e4e917c';
+import * as F from './fmt.js?v=814e4e917c';
+import * as C from './chart.js?v=814e4e917c';
+import * as U from './ui.js?v=814e4e917c';
+import { esc, icon, brandMark } from './icons.js?v=814e4e917c';
+import { financePages } from './pages/finance.js?v=814e4e917c';
+import { opsPages } from './pages/ops.js?v=814e4e917c';
+import { miscPages } from './pages/misc.js?v=814e4e917c';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=814e4e917c';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=814e4e917c';
+import * as Chooser from './chooser.js?v=814e4e917c';
+import * as World from './world.js?v=814e4e917c';
+import * as Gate from './gate.js?v=814e4e917c';
+import * as Site from './site.js?v=814e4e917c';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1215,6 +1215,27 @@ function onInput(ev) {
   const bind = ev.target.dataset.bind;
   if (!bind) return;
   if (bind === 'gate-search') { Gate.filter(ev.target.value); return; }
+  if (bind === 'conn-search') {
+    /* hide what does not match, in place: no re-render, so the caret stays where it is */
+    const q = ev.target.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll('.conn-cats .cat').forEach(cat => {
+      let n = 0;
+      cat.querySelectorAll('.conn').forEach(c => {
+        const hit = !q || (c.querySelector('.conn-name')?.textContent || '').toLowerCase().includes(q)
+          || (c.querySelector('.conn-meta')?.textContent || '').toLowerCase().includes(q);
+        c.hidden = !hit; if (hit) n++;
+      });
+      cat.hidden = !n; shown += n;
+    });
+    const count = document.querySelector('.conn-count'), none = document.querySelector('.conn-none');
+    if (count) count.textContent = q ? `${shown} found` : '';
+    if (none) {
+      none.hidden = !(q && !shown);
+      none.textContent = q && !shown ? `Nothing called "${ev.target.value.trim()}" is on the list yet. If you use it, tell us and we will look at adding it.` : '';
+    }
+    return;
+  }
   if (bind === 'accent-pick' || bind === 'accent-hex') {
     const hex = ev.target.value;
     if (!/^#?[0-9a-f]{6}$/i.test(hex)) return;

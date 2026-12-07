@@ -8,12 +8,12 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
-import * as U from './ui.js?v=1463c6ba3c';
-import * as F from './fmt.js?v=1463c6ba3c';
-import { esc, icon, brandMark, connTile } from './icons.js?v=1463c6ba3c';
-import { paletteFrom, contrast, mix } from './settings.js?v=1463c6ba3c';
-import { statusWord } from './pages/misc.js?v=1463c6ba3c';
-import { locked } from './site.js?v=1463c6ba3c';
+import * as U from './ui.js?v=814e4e917c';
+import * as F from './fmt.js?v=814e4e917c';
+import { esc, icon, brandMark, connTile } from './icons.js?v=814e4e917c';
+import { paletteFrom, contrast, mix } from './settings.js?v=814e4e917c';
+import { statusWord } from './pages/misc.js?v=814e4e917c';
+import { locked } from './site.js?v=814e4e917c';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
@@ -75,17 +75,22 @@ const DEMO_TABS = ['brand', 'conns'];
 
 export function settings(ctx) {
   const { s } = ctx;
-  const tabs = locked(s) ? TABS.filter(t => DEMO_TABS.includes(t.id)) : TABS;
-  const tab = tabs.some(t => t.id === ctx.subtab) ? ctx.subtab : 'brand';
+  /* A page override may narrow the tabs: a prospect's viewer below the owner sees what the Hub
+     reads from and nothing to edit (`pages.settings.tabs`, OneSpartanburg 2026-12-07). The gear
+     led to a page that level did not have, so it fell back to Start here and read as broken. */
+  const only = (s.pages().find(p => p.id === 'settings') || {}).tabs;
+  const tabs = only ? TABS.filter(t => only.includes(t.id)) : locked(s) ? TABS.filter(t => DEMO_TABS.includes(t.id)) : TABS;
+  const tab = tabs.some(t => t.id === ctx.subtab) ? ctx.subtab : tabs[0].id;
   const body = {
     brand: brandTab, conns: connsTab, levels: levelsTab,
     modules: modulesTab, deploy: deployTab,
   }[tab](ctx);
 
+  const readOnly = only && only.length === 1 && only[0] === 'conns';
   return U.pageHead({
     eyebrow: 'Settings',
-    title: 'Settings',
-    answer: s.tenant ? `How BI looks and who sees what. A change here shows in this browser,
+    title: readOnly ? 'Integrations' : 'Settings',
+    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `How BI looks and who sees what. A change here shows in this browser,
       and the next build follows the settings file your administrator keeps.`
       : `Make this demo yours: name, logo, colors and type. It stays in this browser only.
       Every figure is read from connected software, so nothing else here can be edited.`,
@@ -95,7 +100,7 @@ export function settings(ctx) {
        <span class="sn-i">${icon(t.ico, 16)}</span>
        <span><b>${esc(t.name)}</b><span>${esc(t.why)}</span></span>
      </button>`).join('')}
-      ${s.tenant ? '' : `<div class="set-reset">
+      ${s.tenant || readOnly ? '' : `<div class="set-reset">
         ${U.btn('Reset to the sample', { act: 'reset-settings', sm: true })}
         <p>Puts the name, logo, colors and type back to the demo it shipped with.</p>
       </div>`}
@@ -239,7 +244,18 @@ function connsTab(ctx) {
     </section>`;
   }).join('');
 
-  return header + `<div style="margin-top:22px">${sections}</div>`;
+  /* Matt, 2026-12-07: "have a search bar where you can search if you know what you're looking for
+     and it pops up or it doesn't pop up. That way you can know if you just missed it". The filter
+     hides cards in place (app.js onInput), so typing never loses the field's focus. */
+  const total = cats.reduce((a, c) => a + s.connectorsIn(c.id).length, 0);
+  const search = `<div class="conn-search">
+      <label for="conn-q">${icon('search', 16)}</label>
+      <input id="conn-q" type="search" data-bind="conn-search" autocomplete="off" spellcheck="false"
+        placeholder="Search ${total} integrations by name" aria-label="Search integrations">
+      <span class="conn-count" aria-live="polite"></span>
+    </div>
+    <p class="conn-none" hidden></p>`;
+  return header + search + `<div class="conn-cats">${sections}</div>`;
 }
 
 function sortConns(a, b) {
