@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=814e4e917c';
-import { Q, loadData } from './query.js?v=814e4e917c';
-import * as F from './fmt.js?v=814e4e917c';
-import * as C from './chart.js?v=814e4e917c';
-import * as U from './ui.js?v=814e4e917c';
-import { esc, icon, brandMark } from './icons.js?v=814e4e917c';
-import { financePages } from './pages/finance.js?v=814e4e917c';
-import { opsPages } from './pages/ops.js?v=814e4e917c';
-import { miscPages } from './pages/misc.js?v=814e4e917c';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=814e4e917c';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=814e4e917c';
-import * as Chooser from './chooser.js?v=814e4e917c';
-import * as World from './world.js?v=814e4e917c';
-import * as Gate from './gate.js?v=814e4e917c';
-import * as Site from './site.js?v=814e4e917c';
+import { Settings, paletteFrom } from './settings.js?v=be9d513a63';
+import { Q, loadData } from './query.js?v=be9d513a63';
+import * as F from './fmt.js?v=be9d513a63';
+import * as C from './chart.js?v=be9d513a63';
+import * as U from './ui.js?v=be9d513a63';
+import { esc, icon, brandMark } from './icons.js?v=be9d513a63';
+import { financePages } from './pages/finance.js?v=be9d513a63';
+import { opsPages } from './pages/ops.js?v=be9d513a63';
+import { miscPages } from './pages/misc.js?v=be9d513a63';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=be9d513a63';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=be9d513a63';
+import * as Chooser from './chooser.js?v=be9d513a63';
+import * as World from './world.js?v=be9d513a63';
+import * as Gate from './gate.js?v=be9d513a63';
+import * as Site from './site.js?v=be9d513a63';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old

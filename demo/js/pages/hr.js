@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=814e4e917c';
-import * as C from '../chart.js?v=814e4e917c';
-import * as U from '../ui.js?v=814e4e917c';
-import * as M from '../calm.js?v=814e4e917c';
-import { esc, icon } from '../icons.js?v=814e4e917c';
-import { link as safeLink } from '../safe.js?v=814e4e917c';
+import * as F from '../fmt.js?v=be9d513a63';
+import * as C from '../chart.js?v=be9d513a63';
+import * as U from '../ui.js?v=be9d513a63';
+import * as M from '../calm.js?v=be9d513a63';
+import { esc, icon } from '../icons.js?v=be9d513a63';
+import { link as safeLink } from '../safe.js?v=be9d513a63';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };

@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=814e4e917c';
-import * as C from '../chart.js?v=814e4e917c';
-import * as U from '../ui.js?v=814e4e917c';
-import { esc, icon } from '../icons.js?v=814e4e917c';
-import { motif } from '../scenes.js?v=814e4e917c';
-import * as M from '../calm.js?v=814e4e917c';
+import * as F from '../fmt.js?v=be9d513a63';
+import * as C from '../chart.js?v=be9d513a63';
+import * as U from '../ui.js?v=be9d513a63';
+import { esc, icon } from '../icons.js?v=be9d513a63';
+import { motif } from '../scenes.js?v=be9d513a63';
+import * as M from '../calm.js?v=be9d513a63';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -553,6 +553,7 @@ export function units(ctx) {
             .map(x => ({ name: x.r.short || x.r.name, value: x.pos })),
         },
         fmt: v => F.money(v),
+        gap: (d, long) => long ? `Net, ${F.money(d)} ${overTotal >= underTotal ? 'billed ahead of the work' : 'not yet billed'}.` : `net ${F.money(d)}`,
       }),
     });
 
