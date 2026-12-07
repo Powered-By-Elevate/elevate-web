@@ -7,8 +7,8 @@
    Series colors come from the validated dataviz palette on :root, never from
    a brand accent, because a brand color has no contrast guarantee. */
 
-import { esc, hash } from './icons.js?v=814e4e917c';
-import { mix } from './color.js?v=814e4e917c';
+import { esc, hash } from './icons.js?v=be9d513a63';
+import { mix } from './color.js?v=be9d513a63';
 
 /* The width the chart being drawn is drawn at. One unit is one pixel once wire() has
    drawn it again at the width its panel gave it, which is what keeps text one size.
@@ -17,7 +17,7 @@ import { mix } from './color.js?v=814e4e917c';
    the construction pages 2026-12-03, the same 11px label read 6px in a third-width
    panel and 28px on a full-width grid. */
 let W = 720;
-const FLOOR = 320, CEIL = 1400;   // ponytail: under 320 a chart still shrinks to fit, as all did before
+const FLOOR = 280, CEIL = 1400;   // ponytail: under 280 a chart still shrinks to fit; a 390 phone's panel is 306
 let uid = 0;
 
 /* A page is a string before it is a layout, so a chart cannot know its width when it
@@ -1333,24 +1333,30 @@ function heatmap(opts) {
 
   /* A square is 28 tall and as wide as the panel allows, never under 18, so twelve
      months fill a full-width panel instead of being blown up to twice their size. */
-  const cell = 28, gap = 3;
-  const cw = Math.max(18, (W - rowWidth - 10) / cols.length - gap);
-  const w = Math.round(rowWidth + cols.length * (cw + gap) + 10);
+  /* On a phone (2026-12-07) the name column gives way to the squares: a fixed 150 and
+     squares never under 18 needed 412 wide for twelve months, so a 306 panel shrank the
+     text to 7px. Now the column is at most 34% of the width and a square at least 13. */
+  const rw = Math.min(rowWidth, Math.round(W * 0.34));
+  const cell = 28, gap = W < 480 ? 2 : 3;
+  const cw = Math.max(13, (W - rw - 10) / cols.length - gap);
+  const w = Math.round(rw + cols.length * (cw + gap) + 10);
   const h = (height || (rows.length * (cell + gap) + 34));
-  const step = Math.max(1, Math.ceil(cols.length / 12));
+  const step = Math.max(1, Math.ceil(cols.length / 12), Math.ceil(34 / (cw + gap)));   // a month label is ~34 wide
+  const nameMax = Math.max(8, Math.floor((rw - 10) / 6.4));
 
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" style="width:100%;height:auto" role="img">`;
   cols.forEach((c, i) => {
-    if (i % step && i !== cols.length - 1) return;
-    svg += `<text x="${rowWidth + i * (cw + gap) + cw / 2}" y="20" text-anchor="middle"
+    const last = i === cols.length - 1;
+    if ((i % step && !last) || (!last && cols.length - 1 - i < step)) return;   // never crowd the last month
+    svg += `<text x="${rw + i * (cw + gap) + cw / 2}" y="20" text-anchor="middle"
       style="font-size:10px">${esc(c)}</text>`;
   });
   rows.forEach((r, ri) => {
     const y = 30 + ri * (cell + gap);
-    svg += `<text x="${rowWidth - 10}" y="${y + cell * 0.68}" text-anchor="end"
-      style="font-size:11.5px">${esc(trim(r.name, 22))}</text>`;
+    svg += `<text x="${rw - 10}" y="${y + cell * 0.68}" text-anchor="end"
+      style="font-size:11.5px">${esc(W < 480 && r.name.length > nameMax ? r.name.slice(0, nameMax - 1).trimEnd() + '…' : trim(r.name, 22))}</text>`;
     r.values.forEach((v, ci) => {
-      const x = rowWidth + ci * (cw + gap);
+      const x = rw + ci * (cw + gap);
       if (!Number.isFinite(v)) {
         svg += `<rect x="${x}" y="${y}" width="${cw}" height="${cell}" rx="3"
           fill="var(--rule-soft)" opacity=".5"/>`;
@@ -1475,7 +1481,7 @@ export function multiples(opts) {
 /* Two stacked columns on one scale. For a balance sheet this says in a glance
    what a table of thirty rows says slowly: what the money is in, what it is
    owed to, and that the two sides are the same height. */
-export function twoSided(opts) {
+function twoSided(opts) {
   /* `tints` names one base colour per side, so each column is one hue in
      steps. Without it the two columns shared a six-hue cycle and the sides
      were indistinguishable: see ramp(). */
@@ -1488,9 +1494,13 @@ export function twoSided(opts) {
 
   /* Labels sit OUTSIDE the bars. Inside, white on a mid-tone fill measures
      about 3:1, and a value a reader has to squint at is worse than no value. */
-  const W = 860, padT = 36, padB = 34;
+  /* what the middle says: a balance sheet balances or is out; a caller can name its own difference */
+  const gap = opts.gap || ((d, long) => d < 1 ? (long ? 'The two sides balance.' : 'balances') : (long ? 'Out by ' : 'out by ') + fmt(d));
+  if (W < 560) return twoSidedFlat({ ...opts, gap }, lTotal, rTotal, hi, tints);
+  /* drawn at the panel's width (it was always 860, so its text read 4px on a phone) */
+  const padT = 36, padB = 34;
   const ih = height - padT - padB;
-  const colW = 170, lx = 215, rx = W - 215 - colW;
+  const colW = Math.round(W * 0.18), lx = Math.round(W * 0.25), rx = W - lx - colW;   // 14% of the width between, for the middle words
 
   const column = (side, x, total, offset, labelsOn) => {
     let acc = 0, out = '';
@@ -1501,7 +1511,7 @@ export function twoSided(opts) {
       const h = v / hi * ih;
       const y = padT + ih - (acc + v) / hi * ih;
       out += `<rect x="${x}" y="${y.toFixed(1)}" width="${colW}" height="${Math.max(1, h).toFixed(1)}"
-        fill="${ramp(side.tint || tints[offset ? 1 : 0], side.parts.length, idx)}" rx="2"
+        fill="${ramp(side.tint || tints[offset ? 1 : 0], side.parts.length, idx)}" rx="2" stroke="var(--rule)" stroke-width=".75"
         ><title>${esc(p.name)}: ${esc(fmt(v))} (${(v / total * 100).toFixed(1)}%)</title></rect>`;
       if (h > 26) {
         const tx = labelsOn === 'left' ? x - 14 : x + colW + 14;
@@ -1532,9 +1542,49 @@ export function twoSided(opts) {
   svg += `<path d="M${lx + colW + 10} ${padT + ih / 2}h${rx - lx - colW - 20}"
     stroke="var(--rule)" stroke-dasharray="4 4"/>`;
   svg += `<text x="${(lx + colW + rx) / 2}" y="${padT + ih / 2 - 9}" text-anchor="middle"
-    style="font-size:11.5px;fill:var(--ink-faint)">${tie < 1 ? 'balances' : 'out by ' + esc(fmt(tie))}</text>`;
+    style="font-size:11.5px;fill:var(--ink-faint)">${esc(gap(tie, false))}</text>`;
   svg += `</svg>`;
   return svg;
+}
+
+/* The two sides on a phone (2026-12-07): two columns with names beside them need about 560
+   wide, so a narrow panel lays each side flat as one bar on the same scale, its parts listed
+   under it. A part under 4% of the larger side joins "and N more" rather than a row of its own. */
+function twoSidedFlat(opts, lTotal, rTotal, hi, tints) {
+  const { left, right, fmt = v => v, gap } = opts;
+  let y = 0, out = '';
+  const side = (s, total, tint) => {
+    const parts = s.parts.map((p, idx) => ({ p, idx, v: Math.max(0, p.value) })).filter(o => o.v > 0);
+    out += `<text x="0" y="${y + 15}" style="font-size:12.5px;font-weight:600;fill:var(--ink)">${esc(s.name)}</text>
+      <text x="${W}" y="${y + 15}" text-anchor="end" style="font-size:14px;font-weight:700;fill:var(--ink)">${esc(fmt(total))}</text>`;
+    y += 24;
+    let x = 0;
+    for (const o of parts) {
+      const bw = o.v / hi * W;
+      out += `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(1, bw).toFixed(1)}" height="18" rx="2"
+        fill="${ramp(s.tint || tint, s.parts.length, o.idx)}" stroke="var(--rule)" stroke-width=".75"><title>${esc(o.p.name)}: ${esc(fmt(o.v))} (${(o.v / total * 100).toFixed(1)}%)</title></rect>`;
+      x += bw;
+    }
+    y += 26;
+    const shown = parts.filter(o => o.v / hi >= 0.04), rest = parts.filter(o => o.v / hi < 0.04);
+    for (const o of shown) {
+      out += `<rect x="0" y="${y + 4}" width="10" height="10" rx="2" fill="${ramp(s.tint || tint, s.parts.length, o.idx)}" stroke="var(--rule)"/>
+        <text x="16" y="${y + 13}" style="font-size:11.5px;fill:var(--ink-faint)">${esc(trim(o.p.name, Math.floor((W - 90) / 6.4)))}</text>
+        <text x="${W}" y="${y + 13}" text-anchor="end" style="font-size:12px;font-weight:600;fill:var(--ink)">${esc(fmt(o.v))}</text>`;
+      y += 20;
+    }
+    if (rest.length) {
+      out += `<text x="16" y="${y + 13}" style="font-size:11.5px;fill:var(--ink-faint)">and ${rest.length} more</text>
+        <text x="${W}" y="${y + 13}" text-anchor="end" style="font-size:12px;font-weight:600;fill:var(--ink)">${esc(fmt(rest.reduce((a, o) => a + o.v, 0)))}</text>`;
+      y += 20;
+    }
+    y += 12;
+  };
+  side(left, lTotal, tints[0]);
+  side(right, rTotal, tints[1]);
+  const tie = Math.abs(lTotal - rTotal);
+  out += `<text x="0" y="${y + 6}" style="font-size:11.5px;fill:var(--ink-faint)">${esc(gap(tie, true))}</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${y + 14}" style="width:100%;height:auto" role="img">${out}</svg>`;
 }
 
 /* -------------------------------------------------------------------- dial */
@@ -1724,6 +1774,6 @@ export function churn({ labels = [], up = [], down = [], height = 54 }) {
 
 /* The charts a page draws in a panel, each drawn again by wire() at its real width. */
 const lineFit = fitted(line), barsFit = fitted(bars), stackFit = fitted(stack), waterfallFit = fitted(waterfall),
-  scatterFit = fitted(scatter), heatmapFit = fitted(heatmap), slopeFit = fitted(slope);
+  scatterFit = fitted(scatter), heatmapFit = fitted(heatmap), slopeFit = fitted(slope), twoSidedFit = fitted(twoSided);
 export { lineFit as line, barsFit as bars, stackFit as stack, waterfallFit as waterfall,
-  scatterFit as scatter, heatmapFit as heatmap, slopeFit as slope };
+  scatterFit as scatter, heatmapFit as heatmap, slopeFit as slope, twoSidedFit as twoSided };
