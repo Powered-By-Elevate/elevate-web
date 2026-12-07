@@ -8,12 +8,12 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
-import * as U from './ui.js?v=e585bf9595';
-import * as F from './fmt.js?v=e585bf9595';
-import { esc, icon, brandMark, connTile } from './icons.js?v=e585bf9595';
-import { paletteFrom, contrast, mix } from './settings.js?v=e585bf9595';
-import { statusWord } from './pages/misc.js?v=e585bf9595';
-import { locked } from './site.js?v=e585bf9595';
+import * as U from './ui.js?v=817eb67c96';
+import * as F from './fmt.js?v=817eb67c96';
+import { esc, icon, brandMark, connTile } from './icons.js?v=817eb67c96';
+import { paletteFrom, contrast, mix } from './settings.js?v=817eb67c96';
+import { statusWord } from './pages/misc.js?v=817eb67c96';
+import { locked } from './site.js?v=817eb67c96';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
@@ -90,7 +90,7 @@ export function settings(ctx) {
   return U.pageHead({
     eyebrow: 'Settings',
     title: readOnly ? 'Integrations' : 'Settings',
-    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `How BI looks and who sees what. A change here shows in this browser,
+    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `How ${s.data.productName} looks and who sees what. A change here shows in this browser,
       and the next build follows the settings file your administrator keeps.`
       : `Make this demo yours: name, logo, colors and type. It stays in this browser only.
       Every figure is read from connected software, so nothing else here can be edited.`,
@@ -214,8 +214,8 @@ function connsTab(ctx) {
   const missing = counts.filter(x => !x.on && x.all);
 
   const header = U.panel({
-    title: 'What BI reads',
-    note: s.tenant ? 'What BI is connected to. A page whose source is not connected says so rather than showing a number from nowhere.'
+    title: `What ${s.data.productName} reads`,
+    note: s.tenant ? 'What this dashboard is connected to. A page whose source is not connected says so rather than showing a number from nowhere.'
       : `Where every figure in this demo comes from. Finance, CRM, marketing and pipeline are read from the company's own software with no manual entry. Documents and HR are hosted inside BI. Read only in the demo.`,
     /* a client's own Hub says what is connected in one line: the nine category tiles are for the
        demo, where the breadth is the point */

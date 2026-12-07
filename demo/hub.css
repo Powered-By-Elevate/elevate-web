@@ -2508,3 +2508,17 @@ body.embedded { --fit: 1; }
 
 .conn-flash { margin: 10px 0 0; padding: 9px 12px; border-radius: 9px; background: var(--warn-tint); color: var(--warn); font-size: 13.5px; }
 .conn a.btn { text-decoration: none; }
+
+/* a vendor's own mark sits on a white tile in its own colour */
+.conn-logo.has-mark { background: #fff; border: 1px solid var(--rule); }
+.conn-logo.has-mark svg { width: 62%; height: 62%; display: block; }
+
+.rail-mail { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; vertical-align: bottom; }
+
+.rail-help { display: block; margin-top: 9px; font-size: 11.5px; color: rgba(255,255,255,.62); text-decoration: none; overflow-wrap: anywhere; }
+.rail-help:hover { color: #fff; text-decoration: underline; }
+
+.conn-logo.has-mark img { width: 72%; height: 72%; object-fit: contain; display: block; border-radius: 3px; }
+/* every Connect button looks the same: which ones the portal can start is not the reader's concern */
+.conn a.btn.primary { background: var(--paper); color: var(--ink); border-color: var(--rule); }
+.conn a.btn.primary:hover { border-color: var(--accent); }
