@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=991a4dd6aa';
-import * as C from '../chart.js?v=991a4dd6aa';
-import * as U from '../ui.js?v=991a4dd6aa';
-import { esc, icon } from '../icons.js?v=991a4dd6aa';
-import { motif } from '../scenes.js?v=991a4dd6aa';
-import * as M from '../calm.js?v=991a4dd6aa';
+import * as F from '../fmt.js?v=2b17d6bef9';
+import * as C from '../chart.js?v=2b17d6bef9';
+import * as U from '../ui.js?v=2b17d6bef9';
+import { esc, icon } from '../icons.js?v=2b17d6bef9';
+import { motif } from '../scenes.js?v=2b17d6bef9';
+import * as M from '../calm.js?v=2b17d6bef9';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -82,9 +82,9 @@ const COLUMNS = {
     { name: 'Stage', get: r => esc(r.status || '') },
     { name: 'Investment', n: true, get: r => F.money(r.f.capex) },
     { name: 'Jobs', n: true, get: r => F.num(r.f.jobs) },
-    { name: 'Filled', n: true, wide: true, get: r => r.f.hired ? bar(r.f.hired, r.f.jobs, F.pct(r.f.jobs ? r.f.hired / r.f.jobs * 100 : 0, 0)) : '<span class="muted">not yet</span>' },
+    { name: 'Filled', n: true, wide: true, get: r => r.f.hired ? bar(r.f.hired, r.f.jobs, F.pct(r.f.jobs ? r.f.hired / r.f.jobs * 100 : 0, 0)) : `<span class="muted">${r.f.hired == null ? '\u2014' : 'not yet'}</span>` },
     { name: 'Sq ft', n: true, wide: true, get: r => F.num(r.f.sqft) },
-    { name: 'Average wage', n: true, wide: true, get: r => F.exact(r.f.wage) },
+    { name: 'Average wage', n: true, wide: true, get: r => r.f.wage ? F.exact(r.f.wage) : '<span class="muted">\u2014</span>' },
   ],
   healthcare: [
     { name: 'Specialty', get: r => esc(r.specialty || '') },
@@ -395,7 +395,7 @@ export function flags(q, rows, ind) {
          prospect that has gone quiet. Jobs filled come from the state's wage
          filing, so the gap is measured, not reported by the company. */
       const behind = (f.jobs || 0) - (f.hired || 0);
-      if ((r.status === 'Announced' || r.status === 'Under agreement' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired / f.jobs < 0.7) {
+      if ((r.status === 'Announced' || r.status === 'Under agreement' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired != null && f.hired / f.jobs < 0.7) {
         add('Behind on jobs', 'bad', `<b>${F.num(f.hired)}</b> of <b>${F.num(f.jobs)}</b> committed jobs filled,
           <b>${F.num(behind)}</b> short of the performance agreement`, behind * (f.wage || 0));
       } else if (r.status === 'Prospect' && (f.touches || 0) <= 1) {
@@ -1191,6 +1191,8 @@ export function detail(ctx) {
   const months = q.months.slice(-18);
   const measures = ind.measures;
   const verdictText = unitVerdict(q, u, f, ind);
+  /* A development project is ranked by its investment: it earns the organization no revenue. */
+  const RK = ind.id === 'econdev' ? 'capex' : 'rev', RKN = ind.id === 'econdev' ? 'investment' : 'revenue this month';
   const entity = (q.entities.find(e => e.id === u.entity) || {}).name || u.entity;
 
   const fmtOf = m => v => m.unit === 'usd' ? F.money(v)
@@ -1210,8 +1212,14 @@ export function detail(ctx) {
     M.figures(measures.slice(0, 4).map(m => ({ label: m.name, value: fmtOf(m)(f[m.id]) }))) +
     `<div class="cm-ops-grid">` +
 
-    /* the chain that produces this unit's result, as a bridge */
-    panel({
+    /* A named company's project carries what its announcement said and nothing drawn on top:
+       no "invested to date", no month by month, since those would be invented against a real
+       name (OneSpartanburg, 2026-12-07). */
+    (u.published ? panel({
+      col: 12, title: 'What was announced',
+      note: verdictText.body || '',
+      body: M.facts(measures.filter(m => Number.isFinite(f[m.id]) && f[m.id]).map(m => ({ k: m.name, v: fmtOf(m)(f[m.id]) }))),
+    }) : panel({
       col: 12, title: 'How it arrives',
       note: verdictText.body || 'The arithmetic behind the headline, in the order it happens.',
       body: C.waterfall({ items: chain(u, f, ind), fmt: v => F.money(v), height: 260 }),
@@ -1221,9 +1229,9 @@ export function detail(ctx) {
         const pc = Number.isFinite(now) && Number.isFinite(was) && was !== 0 ? (now - was) / Math.abs(was) * 100 : NaN;
         return { k: m.name, sub: `was ${fmtOf(m)(was)}`, v: F.deltaTag(pc) };
       })),
-    }) +
+    })) +
 
-    panel({
+    (u.published ? '' : panel({
       col: 12, title: 'Eighteen months',
       note: 'Every measure this ' + esc(ind.unit.one) + ' carries, on its own scale.',
       body: C.multiples({
@@ -1234,18 +1242,18 @@ export function detail(ctx) {
         })),
         fmt: v => F.num(v, 0), labels: months.map(mN), shared: false,
       }),
-    }) +
+    })) +
 
     panel({
       col: 12, title: `Against the other ${esc(ind.unit.many)}`,
       note: (() => {
-        const all = q.unitRows().map(r => r.f.rev || 0).sort((a, b) => b - a);
-        const rank = all.indexOf(f.rev || 0) + 1;
-        return (f.rev || 0) > 0 && rank > 0 ? `Ranked <b>${rank} of ${all.length}</b> by revenue this month.` : 'Not carrying revenue this month.';
+        const all = q.unitRows().map(r => r.f[RK] || 0).sort((a, b) => b - a);
+        const rank = all.indexOf(f[RK] || 0) + 1;
+        return (f[RK] || 0) > 0 && rank > 0 ? `Ranked <b>${rank} of ${all.length}</b> by ${RKN}.` : `Not carrying ${RK === 'rev' ? 'revenue this month' : 'an investment figure'}.`;
       })(),
       body: '',
       fold: C.hbars({
-        rows: q.unitRows().map(r => ({ name: r.short || r.name, value: r.f.rev || 0,
+        rows: q.unitRows().map(r => ({ name: r.short || r.name, value: r.f[RK] || 0,
           color: r.id === u.id ? 'var(--accent)' : 'var(--rule)', note: r.id === u.id ? 'this one' : '' }))
           .sort((a, b) => b.value - a.value),
         fmt: v => F.money(v) }),
@@ -1339,7 +1347,7 @@ function chain(u, f, ind) {
     default: {
       const arr = f.arr || 0;
       return [
-        { name: 'ARR a year ago', value: arr - (f.newArr || 0) + (f.churn || 0), total: true },
+        { name: 'ARR last month', value: arr - (f.newArr || 0) + (f.churn || 0), total: true },   // it rolls forward, gen.py roll_arr
         { name: 'New', value: f.newArr || 0 },
         { name: 'Churned', value: -(f.churn || 0) },
         { name: 'ARR now', value: arr, total: true },
@@ -1404,9 +1412,10 @@ function unitVerdict(q, u, f, ind) {
       return {
         title: `${name} is a <b>${F.money(f.capex)}</b> ${esc((u.kind || u.type || '').toLowerCase())} project with
           <b>${F.num(f.jobs)}</b> jobs committed.`,
-        body: `<b>${esc(u.status || '')}</b>, ${f.sqft ? `<b>${F.num(f.sqft)}</b> square feet ` : ''}at an average wage of
-          <b>${F.exact(f.wage)}</b>${f.retained ? `, keeping <b>${F.num(f.retained)}</b> jobs already here` : ''}.
-          ${f.hired ? `<b>${F.num(f.hired)}</b> of the new jobs are filled.` : 'Hiring has not started.'}${u.note ? ` ${esc(u.note)}` : ''}`,
+        /* A named company's wages and hires are not drawn (they are its own to report). */
+        body: `<b>${esc(u.status || '')}</b>${f.sqft ? `, <b>${F.num(f.sqft)}</b> square feet` : ''}${f.wage ? `, at an average wage of
+          <b>${F.exact(f.wage)}</b>` : ''}${f.retained ? `, keeping <b>${F.num(f.retained)}</b> jobs already here` : ''}.
+          ${f.hired == null ? '' : f.hired ? `<b>${F.num(f.hired)}</b> of the new jobs are filled.` : 'Hiring has not started.'}${u.note ? ` ${esc(u.note)}` : ''}`,
       };
     case 'healthcare':
       return {
