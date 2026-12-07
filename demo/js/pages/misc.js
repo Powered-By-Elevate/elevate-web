@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=2b17d6bef9';
-import * as C from '../chart.js?v=2b17d6bef9';
-import * as U from '../ui.js?v=2b17d6bef9';
-import * as M from '../calm.js?v=2b17d6bef9';
-import { flags } from './ops.js?v=2b17d6bef9';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=2b17d6bef9';
-import { scene, motif } from '../scenes.js?v=2b17d6bef9';
+import * as F from '../fmt.js?v=8344540c6e';
+import * as C from '../chart.js?v=8344540c6e';
+import * as U from '../ui.js?v=8344540c6e';
+import * as M from '../calm.js?v=8344540c6e';
+import { flags } from './ops.js?v=8344540c6e';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=8344540c6e';
+import { scene, motif } from '../scenes.js?v=8344540c6e';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -390,7 +390,7 @@ export function pipeline(ctx) {
     }).join('')}</div>`,
     aside: M.facts([
       { k: named ? 'New business plan' : 'Plan for the year', v: F.money(target), sub: named ? 'for the year, not total revenue' : '' },
-      { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked) },
+      { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked), sub: q.data.cohorts ? 'booked as new ARR on Operations' : '' },
       { k: 'Gap to plan', v: F.money(gap), hl: true },
       { k: 'Open against the gap', v: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`, sub: 'a pipeline usually needs 3×' },
     ]),

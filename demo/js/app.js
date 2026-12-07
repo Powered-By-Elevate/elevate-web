@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=2b17d6bef9';
-import { Q, loadData } from './query.js?v=2b17d6bef9';
-import * as F from './fmt.js?v=2b17d6bef9';
-import * as C from './chart.js?v=2b17d6bef9';
-import * as U from './ui.js?v=2b17d6bef9';
-import { esc, icon, brandMark } from './icons.js?v=2b17d6bef9';
-import { financePages } from './pages/finance.js?v=2b17d6bef9';
-import { opsPages } from './pages/ops.js?v=2b17d6bef9';
-import { miscPages } from './pages/misc.js?v=2b17d6bef9';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=2b17d6bef9';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=2b17d6bef9';
-import * as Chooser from './chooser.js?v=2b17d6bef9';
-import * as World from './world.js?v=2b17d6bef9';
-import * as Gate from './gate.js?v=2b17d6bef9';
-import * as Site from './site.js?v=2b17d6bef9';
+import { Settings, paletteFrom } from './settings.js?v=8344540c6e';
+import { Q, loadData } from './query.js?v=8344540c6e';
+import * as F from './fmt.js?v=8344540c6e';
+import * as C from './chart.js?v=8344540c6e';
+import * as U from './ui.js?v=8344540c6e';
+import { esc, icon, brandMark } from './icons.js?v=8344540c6e';
+import { financePages } from './pages/finance.js?v=8344540c6e';
+import { opsPages } from './pages/ops.js?v=8344540c6e';
+import { miscPages } from './pages/misc.js?v=8344540c6e';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=8344540c6e';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=8344540c6e';
+import * as Chooser from './chooser.js?v=8344540c6e';
+import * as World from './world.js?v=8344540c6e';
+import * as Gate from './gate.js?v=8344540c6e';
+import * as Site from './site.js?v=8344540c6e';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1416,6 +1416,7 @@ function ties() {
   const q = app.q;
   const out = [];
   const arrAt = m => q.factSum('arr', [m], q.allUnits);
+  const closed = (q.data.pipeline || {}).closed || [], last12 = q.months.slice(-12);
   for (const m of q.months) {
     const before = q.months[q.months.indexOf(m) - 1];
     const a = ['cash', 'ar', 'inv', 'oca', 'fa', 'ooa'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
@@ -1430,6 +1431,9 @@ function ties() {
       unitsVsCost: Math.round((q.factSum('cor', [m], q.allUnits) - q.sum('cor', [m], q.entities.map(e => e.id))) * 100) / 100,
       /* ARR is last month's plus new less churned (0 where an industry has no ARR) */
       arrRoll: before ? Math.round((arrAt(m) - arrAt(before) - q.factSum('newArr', [m], q.allUnits) + q.factSum('churn', [m], q.allUnits)) * 100) / 100 : 0,
+      /* the deals the pipeline won that month are the new ARR the products added (0 with no ARR) */
+      wonVsNew: arrAt(m) && last12.includes(m)
+        ? Math.round((closed.filter(c => c.won && c.m === m).reduce((t, c) => t + c.value, 0) - q.factSum('newArr', [m], q.allUnits)) * 100) / 100 : 0,
     });
   }
   return {
@@ -1437,6 +1441,7 @@ function ties() {
     worstUnits: Math.max(...out.map(o => Math.abs(o.unitsVsRevenue))),
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
     worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
+    worstWon: Math.max(...out.map(o => Math.abs(o.wonVsNew))),
     months: out.length,
   };
 }
