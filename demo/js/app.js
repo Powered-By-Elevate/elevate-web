@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=8344540c6e';
-import { Q, loadData } from './query.js?v=8344540c6e';
-import * as F from './fmt.js?v=8344540c6e';
-import * as C from './chart.js?v=8344540c6e';
-import * as U from './ui.js?v=8344540c6e';
-import { esc, icon, brandMark } from './icons.js?v=8344540c6e';
-import { financePages } from './pages/finance.js?v=8344540c6e';
-import { opsPages } from './pages/ops.js?v=8344540c6e';
-import { miscPages } from './pages/misc.js?v=8344540c6e';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=8344540c6e';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=8344540c6e';
-import * as Chooser from './chooser.js?v=8344540c6e';
-import * as World from './world.js?v=8344540c6e';
-import * as Gate from './gate.js?v=8344540c6e';
-import * as Site from './site.js?v=8344540c6e';
+import { Settings, paletteFrom } from './settings.js?v=1463c6ba3c';
+import { Q, loadData } from './query.js?v=1463c6ba3c';
+import * as F from './fmt.js?v=1463c6ba3c';
+import * as C from './chart.js?v=1463c6ba3c';
+import * as U from './ui.js?v=1463c6ba3c';
+import { esc, icon, brandMark } from './icons.js?v=1463c6ba3c';
+import { financePages } from './pages/finance.js?v=1463c6ba3c';
+import { opsPages } from './pages/ops.js?v=1463c6ba3c';
+import { miscPages } from './pages/misc.js?v=1463c6ba3c';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=1463c6ba3c';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=1463c6ba3c';
+import * as Chooser from './chooser.js?v=1463c6ba3c';
+import * as World from './world.js?v=1463c6ba3c';
+import * as Gate from './gate.js?v=1463c6ba3c';
+import * as Site from './site.js?v=1463c6ba3c';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1442,6 +1442,7 @@ function ties() {
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
     worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
     worstWon: Math.max(...out.map(o => Math.abs(o.wonVsNew))),
+    deals: ((q.data.pipeline || {}).rows || []).length,   // open in the pipeline, for the gate
     months: out.length,
   };
 }

@@ -1,6 +1,6 @@
 {
   "files": 42,
-  "bytes": 4623097,
+  "bytes": 4653098,
   "industries": [
     "construction",
     "retail",
@@ -11,5 +11,5 @@
     "education",
     "healthcare"
   ],
-  "hash": "4b63ff9405d6"
+  "hash": "0cb787c2bbdf"
 }
