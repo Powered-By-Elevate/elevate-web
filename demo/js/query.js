@@ -233,7 +233,10 @@ export class Q {
     switch (id) {
       case 'revenue': {
         const v = this.revenue(w), pv = this.revenue(p);
-        return K('Revenue', v, 'usd', { delta: pct(v, pv), spark: this.series('rev', this.months.slice(-12)) });
+        const d = pct(v, pv);
+        return K('Revenue', v, 'usd', { delta: d, spark: this.series('rev', this.months.slice(-12)),
+          sparkOf: 'Revenue by month', sparkDisplay: 'usd',
+          note: pv && Number.isFinite(d) ? `${d >= 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}% on the same months last year` : 'Everything earned in the period' });
       }
       case 'grossMargin': {
         const r = this.revenue(w), c = this.cost(w);
@@ -241,13 +244,15 @@ export class Q {
         const v = r ? (r - c) / r * 100 : 0;
         const pvv = pr ? (pr - pc) / pr * 100 : 0;
         return K('Gross margin', v, 'pct', { delta: v - pvv, deltaUnit: 'pp',
+          note: 'Of each dollar earned, what is left after direct cost', sparkOf: 'Margin by month', sparkDisplay: 'pct',
           spark: this.months.slice(-12).map(m => { const mr = this.revenue([m]); return mr ? (mr - this.cost([m])) / mr * 100 : 0; }) });
       }
       case 'cashDays': {
         const cash = this.bal('cash', month);
         const spend = (this.sum('cor', w) + this.sum('oh', w)) / Math.max(1, w.length) / 30.4;
         return K('Days of cash', spend ? cash / spend : 0, 'days',
-          { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)) });
+          { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)),
+            sparkOf: 'Cash on hand by month', sparkDisplay: 'usd' });
       }
       case 'backlog': {
         const open = this.units.filter(u => u.status !== 'Complete');

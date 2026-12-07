@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=e585bf9595';
-import * as Safe from './safe.js?v=e585bf9595';
+import { brandVars } from './color.js?v=817eb67c96';
+import * as Safe from './safe.js?v=817eb67c96';
 
 const KEY = 'hub.settings.v2';
 
@@ -97,6 +97,9 @@ export class Settings {
         /* storage is shared by every page on this host and by whoever used this browser
            last, so what comes back is checked like any other outside input (safe.js) */
         if (saved && saved.industry) this.data = Safe.settings(saved, this.defaults(saved.industry), this.cfg);
+        /* a client's own Hub takes its product name from its build, not from what this browser
+           saved on an earlier visit: a rename has to reach the people who already use it */
+        if (this.tenant) this.data.productName = this.cfg.product.product.name;
       }
     } catch (err) {
       /* a private window, cleared site data, or a blocked store: carry on with

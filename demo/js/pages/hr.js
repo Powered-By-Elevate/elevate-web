@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=e585bf9595';
-import * as C from '../chart.js?v=e585bf9595';
-import * as U from '../ui.js?v=e585bf9595';
-import * as M from '../calm.js?v=e585bf9595';
-import { esc, icon } from '../icons.js?v=e585bf9595';
-import { link as safeLink } from '../safe.js?v=e585bf9595';
+import * as F from '../fmt.js?v=817eb67c96';
+import * as C from '../chart.js?v=817eb67c96';
+import * as U from '../ui.js?v=817eb67c96';
+import * as M from '../calm.js?v=817eb67c96';
+import { esc, icon } from '../icons.js?v=817eb67c96';
+import { link as safeLink } from '../safe.js?v=817eb67c96';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -454,7 +454,7 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
       <span class="o">${actIn(sys, 'Approve')}</span><span class="go">${icon('arrow', 14)}</span></div>`;
   const excRow = c => `<div class="cm-task" data-click="person:${esc(c.id)}" tabindex="0">
       ${U.statusTag('Held', 'bad')}
-      <span class="t"><b>${esc(c.n)}</b><span>${esc(c.exc.join(', '))}</span></span>
+      <span class="t"><b>${esc(c.n)}</b><span>${esc([...new Set(c.exc)].map(k => { const n = c.exc.filter(x => x === k).length; return n > 1 ? `${k} (${n})` : k; }).join(' · '))}</span></span>
       <span class="o">${F.num(c.reg + c.ot, 1)} hrs</span><span class="go">${icon('arrow', 14)}</span></div>`;
   const waiting = M.section({
     title: 'Waiting on someone', src: shortOf(sys),

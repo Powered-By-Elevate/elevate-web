@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=e585bf9595';
-import { Q, loadData } from './query.js?v=e585bf9595';
-import * as F from './fmt.js?v=e585bf9595';
-import * as C from './chart.js?v=e585bf9595';
-import * as U from './ui.js?v=e585bf9595';
-import { esc, icon, brandMark } from './icons.js?v=e585bf9595';
-import { financePages } from './pages/finance.js?v=e585bf9595';
-import { opsPages } from './pages/ops.js?v=e585bf9595';
-import { miscPages } from './pages/misc.js?v=e585bf9595';
-import { hrPages, HR_PAGES, payOf } from './pages/hr.js?v=e585bf9595';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=e585bf9595';
-import * as Chooser from './chooser.js?v=e585bf9595';
-import * as World from './world.js?v=e585bf9595';
-import * as Gate from './gate.js?v=e585bf9595';
-import * as Site from './site.js?v=e585bf9595';
+import { Settings, paletteFrom } from './settings.js?v=817eb67c96';
+import { Q, loadData } from './query.js?v=817eb67c96';
+import * as F from './fmt.js?v=817eb67c96';
+import * as C from './chart.js?v=817eb67c96';
+import * as U from './ui.js?v=817eb67c96';
+import { esc, icon, brandMark } from './icons.js?v=817eb67c96';
+import { financePages } from './pages/finance.js?v=817eb67c96';
+import { opsPages } from './pages/ops.js?v=817eb67c96';
+import { miscPages } from './pages/misc.js?v=817eb67c96';
+import { hrPages, HR_PAGES, payOf } from './pages/hr.js?v=817eb67c96';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=817eb67c96';
+import * as Chooser from './chooser.js?v=817eb67c96';
+import * as World from './world.js?v=817eb67c96';
+import * as Gate from './gate.js?v=817eb67c96';
+import * as Site from './site.js?v=817eb67c96';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -65,6 +65,7 @@ async function boot() {
      identity instead of resetting to where i was". The tab is kept for this browser tab. */
   try { app.subtab = sessionStorage.getItem('hub.subtab') || app.subtab; } catch (err) { /* blocked store */ }
   liveConnections();
+  whoAmI();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -485,11 +486,13 @@ function rail(pages) {
         `<button class="sub-tab" data-act="go" data-arg="${esc(p.id)}" aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}`).join('')}
     </div>
     <div class="rail-foot">
-      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
+      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
+    ? `<span class="rail-mail">${esc(who.email)}</span><br>` : ''}` : ''}
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
     ? (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
+      + (/^[^@\s<>"']+@[^@\s<>"']+$/.test(s.tenant.help || '') ? `<a class="rail-help" href="mailto:${esc(s.tenant.help)}">Need help? ${esc(s.tenant.help)}</a>` : '')
     : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
@@ -854,6 +857,24 @@ function connectRoutes() {
   const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => ok(v)));
   return { status: ok(c.status) ? c.status : '', flows: pick(c.flows), off: pick(c.off) };
 }
+/* Matt, 2026-12-07: "there is no personal greeting or anything saying i am who i say i am". A
+   Hub served behind the portal asks the portal who signed in, greets them by name and shows the
+   address they signed in with beside Sign out. The portal's answer is the only source: nothing
+   typed in Settings can make the Hub call you someone else. */
+function whoAmI() {
+  const me = app.s && app.s.tenant && app.s.tenant.me;
+  if (typeof me !== 'string' || !/^\/[a-z0-9/_-]+$/.test(me)) return;
+  fetch(me, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : null))
+    .then(d => {
+      if (!d || !d.email) return;
+      app.s.data.session = { kind: 'person', name: d.name || d.email, email: d.email,
+        title: app.s.role.name, named: !!d.name };
+      render();
+    })
+    .catch(() => { /* the Hub still opens, unnamed */ });
+}
+
 function liveConnections() {
   const r = connectRoutes();
   const q = new URLSearchParams(location.search);
