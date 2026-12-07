@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=e585bf9595';
-import * as C from '../chart.js?v=e585bf9595';
-import * as U from '../ui.js?v=e585bf9595';
-import { esc, icon } from '../icons.js?v=e585bf9595';
-import { motif } from '../scenes.js?v=e585bf9595';
-import * as M from '../calm.js?v=e585bf9595';
+import * as F from '../fmt.js?v=817eb67c96';
+import * as C from '../chart.js?v=817eb67c96';
+import * as U from '../ui.js?v=817eb67c96';
+import { esc, icon } from '../icons.js?v=817eb67c96';
+import { motif } from '../scenes.js?v=817eb67c96';
+import * as M from '../calm.js?v=817eb67c96';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,

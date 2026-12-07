@@ -1,4 +1,5 @@
-import { esc } from './fmt.js?v=e585bf9595';
+import { LOGOS, LOGO_FILES } from './logos.js?v=817eb67c96';
+import { esc } from './fmt.js?v=817eb67c96';
 
 /* esc lives in fmt.js. It is re-exported here because every drawing module
    needs both, and one import line per file is one fewer thing to get wrong. */
@@ -98,6 +99,13 @@ export function brandMark(brand, size = 34) {
 /* A connector tile. Deterministic hue from the id, so the catalog is stable
    and nobody has to ship eighty vendor logos (and their trademarks). */
 export function connTile(conn) {
+  const mark = LOGOS[conn.id];
+  if (mark) {
+    return `<span class="conn-logo has-mark" style="color:${/^#[0-9A-Fa-f]{6}$/.test(mark.hex) ? mark.hex : '#444'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${mark.d}"/></svg></span>`;
+  }
+  if (LOGO_FILES.includes(conn.id)) {
+    return `<span class="conn-logo has-mark"><img src="${(document.body.dataset.base || '')}img/logos/${conn.id}.png" alt="" loading="lazy"></span>`;
+  }
   const h = Math.abs(hash(conn.id)) % 360;
   const bg = `hsl(${h} 46% 38%)`;
   const letters = conn.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/)

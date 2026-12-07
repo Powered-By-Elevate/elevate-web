@@ -485,3 +485,9 @@ a.rail-switch { text-decoration: none; }
 
 /* on the home strip the small chart sits under its figure and its note, never across them */
 .cm-strip .strip-spark { position: static; display: block; margin-top: 10px; max-width: 220px; }
+
+/* a figure's small chart with its caption: what it draws and its range */
+.strip-trend { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.cm-strip .strip-item .strip-trend .strip-spark, .strip-trend .strip-spark { position: static; flex: 0 0 96px; width: 96px; height: 26px; margin: 0; max-width: none; opacity: .85; }
+.strip-trend span { flex: 1 1 0; font-size: 11.5px; line-height: 1.35; color: var(--ink-faint); min-width: 0; }
+.cm-strip .strip-note { min-height: 1.4em; }

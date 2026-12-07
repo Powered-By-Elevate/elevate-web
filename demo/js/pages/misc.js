@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=e585bf9595';
-import * as C from '../chart.js?v=e585bf9595';
-import * as U from '../ui.js?v=e585bf9595';
-import * as M from '../calm.js?v=e585bf9595';
-import { flags } from './ops.js?v=e585bf9595';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=e585bf9595';
-import { scene, motif } from '../scenes.js?v=e585bf9595';
+import * as F from '../fmt.js?v=817eb67c96';
+import * as C from '../chart.js?v=817eb67c96';
+import * as U from '../ui.js?v=817eb67c96';
+import * as M from '../calm.js?v=817eb67c96';
+import { flags } from './ops.js?v=817eb67c96';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=817eb67c96';
+import { scene, motif } from '../scenes.js?v=817eb67c96';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -96,7 +96,14 @@ export function start(ctx) {
       const ok = q.kpi(oid);
       return { id: oid, label: ok.label, value: U.display(ok), note: ok.note || '' };
     });
-    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark,
+    /* what the small chart draws, and its range, so it is never a line with no meaning */
+    let sparkNote = '';
+    const pts = (k.spark || []).filter(Number.isFinite);
+    if (k.sparkOf && pts.length > 1) {
+      const fmt = v => U.display({ value: v, display: k.sparkDisplay || k.display });
+      sparkNote = `${k.sparkOf}, last ${pts.length} months. Low ${fmt(Math.min(...pts))}, high ${fmt(Math.max(...pts))}.`;
+    }
+    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark, sparkNote,
       ico: bright ? (KICO[id] || 'bars') : '' };
   })) + `</div>`;
 
