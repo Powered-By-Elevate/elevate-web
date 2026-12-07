@@ -500,11 +500,11 @@ gsap.utils.toArray('.split2__ph > div, .contact-ph > .bg').forEach(function(d){g
 gsap.utils.toArray('.notes,.logos,.people').forEach(function(g){gsap.from(g.children,{y:40,opacity:0,duration:.9,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:g,start:'top 84%'}})});
 })();
 </script><script>
-(function(){var C={};var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
+(function(){var C={};var P="https://portal.elevatemanagedservices.com/";var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
 if(!f)return;f.addEventListener('submit',function(ev){ev.preventDefault();var v=(e.value||'').trim().toLowerCase();
 if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){m.className='msg bad';m.textContent='Enter the email address you use for work, like name@company.com.';e.focus();return;}
-var d=v.split('@')[1];var url=C[d];
-if(url){m.className='msg ok';m.textContent='Taking you to your dashboard\u2026';window.location.href=url;}
+var d=v.split('@')[1];var url=C[d]||P;
+if(url){m.className='msg ok';m.textContent='Taking you to sign in\u2026 we will email you a code.';window.location.href=url;}
 else{m.className='msg';m.innerHTML='We could not find a dashboard for <b>'+d.replace(/[<>&]/g,'')+'</b> yet. If you are an Elevate client, email <span class="copy">hello@elevatemanagedservices.com</span> and we will get you set up. In the meantime you can explore the demo.';}
 });})();
 </script></body></html>
