@@ -645,6 +645,9 @@ def systems_band():
 # e.g. "acmebuilders.com": "https://dashboards.elevatemanagedservices.com/acme/".
 # This only routes people to the right page. The dashboard itself does the real sign-in.
 CLIENTS = {}
+# Every client signs in at the portal: the front door emails them a code and opens their own
+# Hub. A domain listed in CLIENTS still goes to its own address first.
+PORTAL = "https://portal.elevatemanagedservices.com/"
 DEMO = "/demo/#/choose"
 INDUSTRY_DEMOS = [("Construction", "construction"), ("Schools", "education"), ("Retail", "retail"), ("Food &amp; beverage", "restaurants"),
                   ("Manufacturing", "industrial"), ("Freight", "logistics"), ("Software", "tech")]
@@ -652,14 +655,14 @@ INDUSTRY_DEMOS = [("Construction", "construction"), ("Schools", "education"), ("
 def portal():
     import json
     js = """<script>
-(function(){var C=%s;var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
+(function(){var C=%s;var P=%s;var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
 if(!f)return;f.addEventListener('submit',function(ev){ev.preventDefault();var v=(e.value||'').trim().toLowerCase();
 if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v)){m.className='msg bad';m.textContent='Enter the email address you use for work, like name@company.com.';e.focus();return;}
-var d=v.split('@')[1];var url=C[d];
-if(url){m.className='msg ok';m.textContent='Taking you to your dashboard\\u2026';window.location.href=url;}
+var d=v.split('@')[1];var url=C[d]||P;
+if(url){m.className='msg ok';m.textContent='Taking you to sign in\\u2026 we will email you a code.';window.location.href=url;}
 else{m.className='msg';m.innerHTML='We could not find a dashboard for <b>'+d.replace(/[<>&]/g,'')+'</b> yet. If you are an Elevate client, email <span class="copy">%s</span> and we will get you set up. In the meantime you can explore the demo.';}
 });})();
-</script>""" % (json.dumps(CLIENTS), EMAIL)
+</script>""" % (json.dumps(CLIENTS), json.dumps(PORTAL), EMAIL)
     ind_chips = "".join(f'<a class="chip" href="/demo/#/demo/{i}">{n}</a>' for n, i in INDUSTRY_DEMOS)
     body = f'''<section class="band signin-band"><div class="shell"><div class="signin">
 <div class="signin__card card">
