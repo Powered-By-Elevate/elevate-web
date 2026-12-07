@@ -285,8 +285,10 @@ export class Q {
       case 'jobs': {
         const live = this.units.filter(u => u.status !== 'Prospect');
         let j = 0, h = 0;
-        for (const u of live) { j += this.fact(u.id, 'jobs', month) || 0; h += this.fact(u.id, 'hired', month) || 0; }
-        return K('Jobs committed', j, 'num', { note: `${fmtInt(h)} filled so far` });
+        let unreported = 0;
+        for (const u of live) { j += this.fact(u.id, 'jobs', month) || 0; const hd = this.fact(u.id, 'hired', month); if (hd == null) unreported++; h += hd || 0; }
+        /* Where named companies' hires are not drawn, "5 filled so far" beside 1,541 would read as a count of all of them. */
+        return K('Jobs committed', j, 'num', { note: unreported ? `${live.length} announced or active ${this.ind.unit.many}` : `${fmtInt(h)} filled so far` });
       }
       case 'activeProjects': {
         const open = this.units.filter(u => u.status === 'Prospect' || u.status === 'Active');

@@ -7,21 +7,21 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=991a4dd6aa';
-import { Q, loadData } from './query.js?v=991a4dd6aa';
-import * as F from './fmt.js?v=991a4dd6aa';
-import * as C from './chart.js?v=991a4dd6aa';
-import * as U from './ui.js?v=991a4dd6aa';
-import { esc, icon, brandMark } from './icons.js?v=991a4dd6aa';
-import { financePages } from './pages/finance.js?v=991a4dd6aa';
-import { opsPages } from './pages/ops.js?v=991a4dd6aa';
-import { miscPages } from './pages/misc.js?v=991a4dd6aa';
-import { hrPages, HR_PAGES } from './pages/hr.js?v=991a4dd6aa';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=991a4dd6aa';
-import * as Chooser from './chooser.js?v=991a4dd6aa';
-import * as World from './world.js?v=991a4dd6aa';
-import * as Gate from './gate.js?v=991a4dd6aa';
-import * as Site from './site.js?v=991a4dd6aa';
+import { Settings, paletteFrom } from './settings.js?v=2b17d6bef9';
+import { Q, loadData } from './query.js?v=2b17d6bef9';
+import * as F from './fmt.js?v=2b17d6bef9';
+import * as C from './chart.js?v=2b17d6bef9';
+import * as U from './ui.js?v=2b17d6bef9';
+import { esc, icon, brandMark } from './icons.js?v=2b17d6bef9';
+import { financePages } from './pages/finance.js?v=2b17d6bef9';
+import { opsPages } from './pages/ops.js?v=2b17d6bef9';
+import { miscPages } from './pages/misc.js?v=2b17d6bef9';
+import { hrPages, HR_PAGES } from './pages/hr.js?v=2b17d6bef9';
+import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=2b17d6bef9';
+import * as Chooser from './chooser.js?v=2b17d6bef9';
+import * as World from './world.js?v=2b17d6bef9';
+import * as Gate from './gate.js?v=2b17d6bef9';
+import * as Site from './site.js?v=2b17d6bef9';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -1415,7 +1415,9 @@ function api() {
 function ties() {
   const q = app.q;
   const out = [];
+  const arrAt = m => q.factSum('arr', [m], q.allUnits);
   for (const m of q.months) {
+    const before = q.months[q.months.indexOf(m) - 1];
     const a = ['cash', 'ar', 'inv', 'oca', 'fa', 'ooa'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
     const le = ['ap', 'accr', 'cd', 'ltd', 'ocl', 'cap', 're', 'cy'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
     const rev = q.sum('rev', [m], q.entities.map(e => e.id));
@@ -1426,12 +1428,15 @@ function ties() {
       unitsVsRevenue: Math.round((urev - rev) * 100) / 100,
       /* the units' cost against the statement's, so the margin they add up to is the statement's */
       unitsVsCost: Math.round((q.factSum('cor', [m], q.allUnits) - q.sum('cor', [m], q.entities.map(e => e.id))) * 100) / 100,
+      /* ARR is last month's plus new less churned (0 where an industry has no ARR) */
+      arrRoll: before ? Math.round((arrAt(m) - arrAt(before) - q.factSum('newArr', [m], q.allUnits) + q.factSum('churn', [m], q.allUnits)) * 100) / 100 : 0,
     });
   }
   return {
     worstBalance: Math.max(...out.map(o => Math.abs(o.balance))),
     worstUnits: Math.max(...out.map(o => Math.abs(o.unitsVsRevenue))),
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
+    worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
     months: out.length,
   };
 }
