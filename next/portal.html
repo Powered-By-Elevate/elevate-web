@@ -500,11 +500,34 @@ gsap.utils.toArray('.split2__ph > div, .contact-ph > .bg').forEach(function(d){g
 gsap.utils.toArray('.notes,.logos,.people').forEach(function(g){gsap.from(g.children,{y:40,opacity:0,duration:.9,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:g,start:'top 84%'}})});
 })();
 </script><script>
-(function(){var C={};var P="https://portal.elevatemanagedservices.com/";var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
-if(!f)return;f.addEventListener('submit',function(ev){ev.preventDefault();var v=(e.value||'').trim().toLowerCase();
-if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){m.className='msg bad';m.textContent='Enter the email address you use for work, like name@company.com.';e.focus();return;}
-var d=v.split('@')[1];var url=C[d]||P;
-if(url){m.className='msg ok';m.textContent='Taking you to sign in\u2026 we will email you a code.';window.location.href=url;}
-else{m.className='msg';m.innerHTML='We could not find a dashboard for <b>'+d.replace(/[<>&]/g,'')+'</b> yet. If you are an Elevate client, email <span class="copy">hello@elevatemanagedservices.com</span> and we will get you set up. In the meantime you can explore the demo.';}
+(function(){var P="https://portal.elevatemanagedservices.com";var f=document.getElementById('signinForm'),e=document.getElementById('email'),m=document.getElementById('msg');
+if(!f)return;var b=f.querySelector('button'),lab=f.querySelector('label'),step='email',who='';
+function say(c,t){m.className='msg'+(c?' '+c:'');m.textContent=t;}
+function labelText(t){if(!lab)return;for(var i=0;i<lab.childNodes.length;i++){if(lab.childNodes[i].nodeType===3){lab.childNodes[i].nodeValue=t;return;}}}
+function post(path,body){return fetch(P+path,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {};}).then(function(d){d.status=r.status;return d;});});}
+function busy(on){b.disabled=on;e.readOnly=on;}
+function toCode(){step='code';labelText('Six-digit code');e.value='';e.type='text';e.setAttribute('inputmode','numeric');e.setAttribute('autocomplete','one-time-code');e.setAttribute('maxlength','7');e.placeholder='123456';b.innerHTML='Sign in &rarr;';
+say('ok','If '+who+' is registered, a code is on its way from hello@elevatemanagedservices.com. It works for 10 minutes.');
+var a=document.createElement('a');a.href='#';a.textContent=' Use a different email';a.addEventListener('click',function(ev){ev.preventDefault();toEmail();});m.appendChild(a);e.focus();}
+function toEmail(){step='email';labelText('Work email');e.type='email';e.setAttribute('inputmode','email');e.setAttribute('autocomplete','email');e.removeAttribute('maxlength');e.placeholder='name@company.com';e.value=who;b.innerHTML='Continue &rarr;';say('','');e.focus();}
+f.addEventListener('submit',function(ev){ev.preventDefault();var v=(e.value||'').trim();
+if(step==='email'){v=v.toLowerCase();
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){say('bad','Enter your email address, like name@company.com.');e.focus();return;}
+who=v;busy(true);say('','Sending your code…');
+post('/auth/start',{email:v}).then(function(d){busy(false);
+if(d.ok){toCode();}
+else if(d.status===429){say('bad','Too many tries for now. Wait a few minutes and try again.');}
+else{say('bad','We could not send the code just now. Try again in a minute, or email hello@elevatemanagedservices.com.');}
+}).catch(function(){busy(false);say('bad','We could not reach the portal. Check your connection and try again.');});
+return;}
+var c=v.replace(/\D/g,'');
+if(c.length!==6){say('bad','Enter the six digits from the email.');e.focus();return;}
+busy(true);say('','Checking…');
+post('/auth/verify',{email:who,code:c}).then(function(d){
+if(d.ok){say('ok','Opening your dashboard…');window.location.href=d.go||P+'/';return;}
+busy(false);
+if(d.why==='wrong'&&d.left>0){say('bad','That code did not match. '+d.left+(d.left===1?' try':' tries')+' left.');e.select();}
+else{toEmail();say('bad','That code has expired. Enter your email to get a new one.');}
+}).catch(function(){busy(false);say('bad','We could not reach the portal. Check your connection and try again.');});
 });})();
 </script></body></html>
