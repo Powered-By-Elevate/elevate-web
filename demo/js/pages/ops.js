@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=d87f5a8f68';
-import * as C from '../chart.js?v=d87f5a8f68';
-import * as U from '../ui.js?v=d87f5a8f68';
-import { esc, icon } from '../icons.js?v=d87f5a8f68';
-import { motif } from '../scenes.js?v=d87f5a8f68';
-import * as M from '../calm.js?v=d87f5a8f68';
+import * as F from '../fmt.js?v=991a4dd6aa';
+import * as C from '../chart.js?v=991a4dd6aa';
+import * as U from '../ui.js?v=991a4dd6aa';
+import { esc, icon } from '../icons.js?v=991a4dd6aa';
+import { motif } from '../scenes.js?v=991a4dd6aa';
+import * as M from '../calm.js?v=991a4dd6aa';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -1099,10 +1099,30 @@ lanes.answer = ctx => {
 };
 
 /* --- tech: retention */
+
+/* The twelve cohorts before the month in view, for the products in scope: what share of the
+   ARR each month's new customers signed is still paying, one to twelve months on. The page
+   was named for cohorts and drew none (2026-12-07). */
+function cohortRows(q) {
+  const mine = new Set(q.units.map(u => u.id));
+  const at = q.months.indexOf(q.view.month);
+  return q.months.slice(Math.max(0, at - 12), at).map(m => {
+    const kept = [];
+    for (const c of (q.data.cohorts || [])) {
+      if (c.m !== m || !mine.has(c.u)) continue;
+      c.kept.forEach((v, a) => { kept[a] = (kept[a] || 0) + v; });
+    }
+    const age = at - q.months.indexOf(m);
+    return { name: `${mN(m)} \u00b7 ${F.money(kept[0] || 0)}`, start: kept[0] || 0,
+      values: Array.from({ length: 12 }, (_, i) => (i < age && kept[0] ? kept[i + 1] / kept[0] * 100 : NaN)) };
+  }).filter(r => r.start > 0);
+}
+
 function retention(ctx) {
   const { q } = ctx;
   const months = q.months.slice(-24);
   const rows = q.unitRows();
+  const cohorts = cohortRows(q);
   return panel({
     col: 7, title: 'ARR movement',
     note: 'New against churned, month by month. The net is what the business actually gained.',
@@ -1121,7 +1141,18 @@ function retention(ctx) {
       })).sort((a, b) => b.value - a.value),
       fmt: v => F.money(v),
     }),
-  }) + panel({
+  }) + (cohorts.length ? panel({
+    col: 12, title: 'Cohorts',
+    note: `One row is the customers who signed in a month, with the ARR they signed. Read along it:
+      each square is the share of that ARR still paying, one to twelve months on. A blank square
+      is a month that has not happened yet.`,
+    body: C.heatmap({
+      rows: cohorts, cols: Array.from({ length: 12 }, (_, i) => `+${i + 1}`),
+      fmt: v => F.pct(v, 0), label: 'share of signed ARR still paying', show: true,
+    }),
+    foot: `A cohort starts at the new-customer part of the month's new ARR. The other 35% is taken
+      as expansion from existing customers, a stated sample assumption.`,
+  }) : '') + panel({
     col: 12, title: 'ARR and seats',
     body: C.line({
       series: [
@@ -1136,8 +1167,10 @@ function retention(ctx) {
 retention.answer = ctx => {
   const { q } = ctx;
   const nrr = q.kpi('nrr'), arr = q.kpi('arr'), cac = q.kpi('cacPayback');
+  const year = cohortRows(q).find(r => Number.isFinite(r.values[11]));
   return `ARR of <b>${F.money(arr.value)}</b> at <b>${F.pct(nrr.value, 0)}</b> net retention.
-    A customer pays back its acquisition cost in <b>${F.num(cac.value, 1)} months</b>.`;
+    A customer pays back its acquisition cost in <b>${F.num(cac.value, 1)} months</b>.
+    ${year ? `Customers who signed a year ago still pay <b>${F.pct(year.values[11], 0)}</b> of what they signed.` : ''}`;
 };
 
 /* ------------------------------------------------------------------ detail */

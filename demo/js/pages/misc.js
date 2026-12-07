@@ -2,13 +2,13 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
-import * as F from '../fmt.js?v=d87f5a8f68';
-import * as C from '../chart.js?v=d87f5a8f68';
-import * as U from '../ui.js?v=d87f5a8f68';
-import * as M from '../calm.js?v=d87f5a8f68';
-import { flags } from './ops.js?v=d87f5a8f68';
-import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=d87f5a8f68';
-import { scene, motif } from '../scenes.js?v=d87f5a8f68';
+import * as F from '../fmt.js?v=991a4dd6aa';
+import * as C from '../chart.js?v=991a4dd6aa';
+import * as U from '../ui.js?v=991a4dd6aa';
+import * as M from '../calm.js?v=991a4dd6aa';
+import { flags } from './ops.js?v=991a4dd6aa';
+import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js?v=991a4dd6aa';
+import { scene, motif } from '../scenes.js?v=991a4dd6aa';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
