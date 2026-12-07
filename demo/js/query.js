@@ -240,13 +240,14 @@ export class Q {
         const pr = this.revenue(p), pc = this.cost(p);
         const v = r ? (r - c) / r * 100 : 0;
         const pvv = pr ? (pr - pc) / pr * 100 : 0;
-        return K('Gross margin', v, 'pct', { delta: v - pvv, deltaUnit: 'pp' });
+        return K('Gross margin', v, 'pct', { delta: v - pvv, deltaUnit: 'pp',
+          spark: this.months.slice(-12).map(m => { const mr = this.revenue([m]); return mr ? (mr - this.cost([m])) / mr * 100 : 0; }) });
       }
       case 'cashDays': {
         const cash = this.bal('cash', month);
         const spend = (this.sum('cor', w) + this.sum('oh', w)) / Math.max(1, w.length) / 30.4;
         return K('Days of cash', spend ? cash / spend : 0, 'days',
-          { note: 'Cash divided by what a day costs to run' });
+          { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)) });
       }
       case 'backlog': {
         const open = this.units.filter(u => u.status !== 'Complete');

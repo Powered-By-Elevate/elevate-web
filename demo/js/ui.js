@@ -2,9 +2,9 @@
    tables. Pages compose these rather than writing markup, so every page in
    every industry carries the same material. */
 
-import { esc, icon } from './icons.js?v=be9d513a63';
-import { spark } from './chart.js?v=be9d513a63';
-import * as F from './fmt.js?v=be9d513a63';
+import { esc, icon } from './icons.js?v=e585bf9595';
+import { spark } from './chart.js?v=e585bf9595';
+import * as F from './fmt.js?v=e585bf9595';
 
 export function verdict({ title, body, figs = [] }) {
   return `<section class="verdict">
@@ -101,7 +101,7 @@ export function wireStrip(host, commit) {
       menu.hidden = false;
       item.classList.add('open');
       open.setAttribute('aria-expanded', 'true');
-      (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus();
+      (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus({ preventScroll: true });
     });
     menu.addEventListener('pointerover', ev => {
       const opt = ev.target.closest('.fig-opt');

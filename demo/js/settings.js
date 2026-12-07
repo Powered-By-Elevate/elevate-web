@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=be9d513a63';
-import * as Safe from './safe.js?v=be9d513a63';
+import { brandVars } from './color.js?v=e585bf9595';
+import * as Safe from './safe.js?v=e585bf9595';
 
 const KEY = 'hub.settings.v2';
 
@@ -190,6 +190,29 @@ export class Settings {
     series.forEach((c, i) => root.style.setProperty(`--s${i}`, c));
 
     document.title = `${d.company} · ${d.productName}`;
+    /* the browser tab wears the client's own mark: their logo on a white plate (so a dark mark
+       reads on a dark tab), or their monogram on their accent when they have no logo */
+    const tab = document.querySelector('link[rel="icon"]');
+    if (tab) {
+      const hex = v => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#176599');
+      const mono = String(brand.mono || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+      tab.href = 'data:image/svg+xml,' + encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='${hex(p.accent)}'/>`
+        + `<text x='12' y='16.4' text-anchor='middle' font-family='Georgia,serif' font-size='11' font-weight='700' fill='#fff'>${mono}</text></svg>`);
+      const logo = d.brand && d.brand.logo;
+      if (logo) {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas'); c.width = c.height = 64;
+          const x = c.getContext('2d');
+          x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0, 0, 64, 64, 13); x.fill();
+          const k = Math.min(52 / im.width, 52 / im.height);
+          x.drawImage(im, (64 - im.width * k) / 2, (64 - im.height * k) / 2, im.width * k, im.height * k);
+          try { tab.href = c.toDataURL('image/png'); } catch (e) { /* a logo from another host: keep the monogram */ }
+        };
+        im.src = logo;
+      }
+    }
     this.fonts(brand.type.google);
     return this;
   }
