@@ -6,8 +6,8 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=1463c6ba3c';
-import * as Safe from './safe.js?v=1463c6ba3c';
+import { brandVars } from './color.js?v=814e4e917c';
+import * as Safe from './safe.js?v=814e4e917c';
 
 const KEY = 'hub.settings.v2';
 
@@ -282,7 +282,8 @@ export class Settings {
       if (base.only && !base.only.includes(this.industry.id)) continue;   /* a page only some industries carry */
       const over = indPages[id] || {};
       if (role.deny && role.deny.includes(id) && !(role.allow || []).includes(id)) continue;
-      const allowed = (role.allow || []).includes(id) || base.rank <= role.rank;
+      /* an industry may open a page to every level (a prospect's read-only Integrations) */
+      const allowed = (role.allow || []).includes(id) || (over.rank ?? base.rank) <= role.rank;
       if (!allowed) continue;
       out.push({ id, ...base, ...over, module: base.module });
     }
