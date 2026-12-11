@@ -444,7 +444,35 @@ FAQ = [("What is the first step to working with Elevate?", "Book a discovery cal
        ("Do we have to change our software?", "No. We work in QuickBooks Online, Sage Intacct, Xero, NetSuite, ADP, Paylocity and the other systems you already use."),
        ("Can we start with just one service?", "Yes. Many clients start with the part that is breaking, often the monthly close or payroll, and add services later without rebuilding their reporting."),
        ("Do you work with charter and private schools?", "Yes. Our education team runs accounting, payroll, HR, grants and board reporting for schools, and sets up the back office for new schools during the planning year."),
-       ("How does the BI Dashboard work?", "We connect it to your accounting system and set it up for every entity and role. Clients sign in through the client portal, and anyone can try the demo first.")]
+       ("How does the BI Dashboard work, and is it secure?", "We connect it to your accounting system and set it up for every entity and role. Clients sign in through the client portal with a one-time code and no password. The <a href=\"dashboard.html#faq\">BI Dashboard page</a> answers the security questions in full.")]
+
+# The BI Dashboard page's own questions (Matt, 2026-12-11: "we need an FAQ specific to the BI dashboard ... one of the
+# biggest questions I know that we're going to get and that I've already gotten is specifically security").
+# Every security answer states what the portal's code does today (agentic-os tools/hub/tenant/portal, its
+# test_guard.mjs attacks each one). Nothing here is a plan. Change the code first, then the sentence.
+DASH_FAQ_SECURITY = [
+    ("Is my financial information secure?", "Yes. There are no passwords to steal, each company&rsquo;s dashboard is locked to that company&rsquo;s own people, the keys that read your systems are encrypted, and everything travels over an encrypted connection. The answers below say how each of those works."),
+    ("How do my people sign in?", "With their work email and a six-digit code we send to it. The code works once, lasts ten minutes and stops after five wrong tries. There is no password to forget, reuse or leak."),
+    ("Who decides who gets in?", "You do. Only the email addresses on your company&rsquo;s list can sign in. Take someone off the list and they are out at their next click, with no password to change."),
+    ("Can another company see my numbers?", "No. Every company&rsquo;s dashboard is its own separate folder, and the server checks every single request against the signed-in person&rsquo;s company before it answers. Another company&rsquo;s folder answers as if it does not exist."),
+    ("Do you ever see my accounting password?", "Never. You connect QuickBooks, Procore and your other systems on their own sign-in screens, and they hand us a key that can be switched off from your side at any time. We store that key encrypted, and the key that unlocks it is kept somewhere else."),
+    ("Can the dashboard change my books?", "No. The dashboard only reads. Where a system offers read-only access we ask for that and nothing more, and where it does not the limit is ours: the dashboard has no function that writes to your books."),
+    ("Where does my data live, and what is Cloudflare?", "Your dashboard is served by Cloudflare, one of the largest security networks on the internet, and never from a computer in our office. Your data is encrypted on the way to your screen and encrypted where it is stored. Cloudflare also absorbs the automated attacks every public website receives."),
+    ("What could an attacker do if they got in somewhere?", "We build so that one break does not open everything. A copy of the storage alone would not give up the keys to your systems, because they are encrypted with a key kept elsewhere. Sign-in codes are stored only as a one-way fingerprint, and we can end every open session and switch off every key at once."),
+    ("Who at Elevate can see my dashboard?", "Only the Elevate administrators who run it for you. Each time one of them opens a client&rsquo;s dashboard it is written to a log, along with every sign-in and every connection made or removed."),
+    ("Does the dashboard run ads, trackers or other companies&rsquo; code?", "No. The dashboard runs only its own code. No advertising, no tracking scripts and nothing loaded from another company while you are looking at your numbers."),
+    ("What can we do on our side?", "Turn on two-step sign-in for your work email, since the sign-in code goes there. Tell us the day someone leaves so we take them off your list, and connect each system with an account that sees only what the dashboard needs."),
+]
+DASH_FAQ_GENERAL = [
+    ("What is the BI Dashboard?", "One dashboard that shows the money and the work of every entity in your organization in one place. It reads straight from the systems you already use, so leaders see the answer and finance can open the detail."),
+    ("What systems does it connect to?", "Accounting, payroll, project and card systems, including QuickBooks Online, Sage Intacct, Procore, Ramp and Microsoft 365. If yours is not on the list, ask us, because connections are added as clients need them."),
+    ("Who can see what?", "Each person sees the dashboard cut to their role. A level sets which pages a person sees, how much of the company they see and whether dollar figures show at all. A project crew can see their own work with no money on it."),
+    ("How fresh are the numbers?", "They are read from your systems on a schedule and never typed in by hand. The dashboard says when its numbers were last read, and whether a month is still being reconciled."),
+    ("Does it work on a phone?", "Yes. On a phone the same company opens as an app, with a tab bar along the bottom and one view at a time. There is nothing to install."),
+    ("Does it replace our accounting system?", "No. Your accounting system stays the book of record and the dashboard reads from it. Changes are made in the system that holds them."),
+    ("Do we need to install anything?", "No. You sign in through the client portal in a web browser, on a computer or a phone. We do the connecting."),
+    ("What happens to our data if we leave?", "Your data stays where it always was, in your own accounting and payroll systems, because the dashboard only reads from them. You switch off our access from inside each system and it is gone."),
+]
 
 def contact():
     src = B.contact()
@@ -495,8 +523,8 @@ TOUR_SHORT = {"education": "Schools", "construction": "Construction", "retail": 
 
 def tour_steps(ind):
     pg = ind.get("pages", {})
-    units = pg.get("ops-units", {}).get("name", "Units")
-    second = pg.get("ops-second", {}).get("name", "Performance")
+    units = (pg.get("ops-units") or {}).get("name", "Units")   # an industry can switch a page off (false)
+    second = (pg.get("ops-second") or {}).get("name", "Performance")
     if ind["id"] == "education":
         return [
             ("home", "Start here", "The answer comes first.", "One sentence says how the network is doing, with the figures that prove it."),
