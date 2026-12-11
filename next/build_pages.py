@@ -327,6 +327,12 @@ def dashboard():
     body = f'''{phero("BI Dashboard", "Every number, <em>live.</em>", "One dashboard for every entity, read straight from the systems you already use.",
                      None, btns='<a class="btn btn--teal" href="#tour">Take the tour</a><a class="btn btn--ghost" href="/intake">Get a quote</a>')}
 {inner}'''
+    # the dashboard's own questions, security first (redesign.py DASH_FAQ_*: every answer is what the code does today)
+    qa = lambda rows: "".join(f"<details><summary>{q}</summary><p>{x}</p></details>" for q, x in rows)
+    body += f'''
+<section class="sec sec--tint" id="faq"><div class="shell"><div class="head"><span class="eyebrow rv">Questions</span><h2 class="h2 rv">Is my data <em>secure?</em></h2>
+<p class="lede rv">The question we are asked first, answered plainly.</p></div><div class="faq">{qa(R.DASH_FAQ_SECURITY)}</div>
+<div class="head" style="margin-top:72px"><span class="eyebrow rv">The dashboard</span><h2 class="h2 rv">How it <em>works.</em></h2></div><div class="faq">{qa(R.DASH_FAQ_GENERAL)}</div></div></section>'''
     return page("dashboard", "BI Dashboard", body, R.DESC.get("dashboard", ""), extra_css=tour_css)
 
 
