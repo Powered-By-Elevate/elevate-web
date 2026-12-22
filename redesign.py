@@ -444,6 +444,8 @@ FAQ = [("What is the first step to working with Elevate?", "Book a discovery cal
        ("Do we have to change our software?", "No. We work in QuickBooks Online, Sage Intacct, Xero, NetSuite, ADP, Paylocity and the other systems you already use."),
        ("Can we start with just one service?", "Yes. Many clients start with the part that is breaking, often the monthly close or payroll, and add services later without rebuilding their reporting."),
        ("Do you work with charter and private schools?", "Yes. Our education team runs accounting, payroll, HR, grants and board reporting for schools, and sets up the back office for new schools during the planning year."),
+       ("What does Elevate do for marketing?", "Social media, paid ads, search, email and outreach to new customers, run beside your finance work so leaders can see what the money brought in. We start with the part that matters most to you and scope it with you."),
+       ("Can you help us find new customers?", "Yes. You tell us who you want to reach. We build the list, look up the right person at each company, check the email address and write each message. You read every one before it goes out."),
        ("How does the BI Dashboard work, and is it secure?", "We connect it to your accounting system and set it up for every entity and role. Clients sign in through the client portal with a one-time code and no password. The <a href=\"dashboard.html#faq\">BI Dashboard page</a> answers the security questions in full.")]
 
 # The BI Dashboard page's own questions (Matt, 2026-12-11: "we need an FAQ specific to the BI dashboard ... one of the
@@ -466,6 +468,9 @@ DASH_FAQ_SECURITY = [
 DASH_FAQ_GENERAL = [
     ("What is the BI Dashboard?", "One dashboard that shows the money and the work of every entity in your organization in one place. It reads straight from the systems you already use, so leaders see the answer and finance can open the detail."),
     ("What systems does it connect to?", "Accounting, payroll, project and card systems, including QuickBooks Online, Sage Intacct, Procore, Ramp and Microsoft 365. If yours is not on the list, ask us, because connections are added as clients need them."),
+    ("Can it show our marketing?", "Yes. A marketing section can sit beside your financials and show what you spent on ads, how many customers they brought, and how your social media, Google search and email are doing. It is added to a dashboard on request, and you can see it with sample figures in our live demo."),
+    ("Which marketing tools can you connect?", "The ones we plan for are Google Ads, Facebook and Instagram, LinkedIn, TikTok, Google Search Console, Google Analytics, Mailchimp, Klaviyo and Clay. Each is set up for the client who needs it, and some need the vendor&rsquo;s approval first, so tell us early which ones you use."),
+    ("Can we add more connections later?", "Yes. Your dashboard starts with the systems we agree on at setup. When you want another one, we quote it, turn it on and connect it with you."),
     ("Who can see what?", "Each person sees the dashboard cut to their role. A level sets which pages a person sees, how much of the company they see and whether dollar figures show at all. A project crew can see their own work with no money on it."),
     ("How fresh are the numbers?", "They are read from your systems on a schedule and never typed in by hand. The dashboard says when its numbers were last read, and whether a month is still being reconciled."),
     ("Does it work on a phone?", "Yes. On a phone the same company opens as an app, with a tab bar along the bottom and one view at a time. There is nothing to install."),
