@@ -604,7 +604,7 @@ f.addEventListener('submit',function(ev){ev.preventDefault();if(val('botcheck'))
 var q=new URLSearchParams(location.search),co=q.get('company'),ref=q.get('ref');
 if(co&&f.elements.company)f.elements.company.value=co.slice(0,120);
 if(ref){f.elements.ref.value=ref.replace(/[^a-z0-9-]/gi,'').slice(0,60);var bi=f.querySelector('input[name="area"][value="bi"]');if(bi)bi.checked=true;}
-var SLOTS=["9:00", "9:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"],OUT=42,SHUT=["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"],grid=document.getElementById('calGrid'),title=document.getElementById('calTitle'),slots=document.getElementById('calSlots'),sum=document.getElementById('calSum'),hid=f.elements.slot;
+var SLOTS=["9:00", "9:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"],OUT=42,SHUT=["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"],grid=document.getElementById('calGrid'),title=document.getElementById('calTitle'),slots=document.getElementById('calSlots'),sum=document.getElementById('calSum'),hid=f.elements.slot;
 var MON=['January','February','March','April','May','June','July','August','September','October','November','December'],DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function pad(n){return (n<10?'0':'')+n}
 function key(y,mo,da){return y+'-'+pad(mo+1)+'-'+pad(da)}
@@ -612,6 +612,8 @@ var et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeri
 var T=new Date(Date.UTC(+et[0],+et[1]-1,+et[2])),first=new Date(T.getTime()+864e5),last=new Date(T.getTime()+OUT*864e5);
 var view={y:first.getUTCFullYear(),m:first.getUTCMonth()},day='',time='';
 function open(y,mo,da){var t=Date.UTC(y,mo,da),w=new Date(t).getUTCDay();return t>=first.getTime()&&t<=last.getTime()&&w!==0&&w!==6&&SHUT.indexOf(key(y,mo,da))<0}
+/* open on the month that holds the first day someone can actually book */
+for(var fd=first.getTime();fd<=last.getTime();fd+=864e5){var fo=new Date(fd);if(open(fo.getUTCFullYear(),fo.getUTCMonth(),fo.getUTCDate())){view={y:fo.getUTCFullYear(),m:fo.getUTCMonth()};break}}
 function instant(k,hm){var p=k.split('-'),qq=hm.split(':'),want=k+' '+pad(+qq[0])+':'+qq[1];
 for(var off=4;off<=5;off++){var t=new Date(Date.UTC(+p[0],+p[1]-1,+p[2],+qq[0]+off,+qq[1]));
 var g=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t).replace(',','');if(g===want)return t}return null}
