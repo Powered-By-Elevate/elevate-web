@@ -543,13 +543,13 @@ p{margin:0}h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
 <section class="bk" id="book"><div class="shell"><div class="bk__card">
 <aside class="bk__side"><div class="bk__faces"><img src="/img/team-fawole.jpg" alt="Joseph Fawole" width="64" height="64"><img src="/img/team-knowles.jpg" alt="Matt Knowles" width="64" height="64"></div>
 <div><h1 id="bkTitle">Let&rsquo;s talk for thirty minutes.</h1></div>
-<p>You will meet Joseph Fawole and Matt Knowles, the two people who will look after you.</p>
-<ul><li>No charge and no obligation</li><li>Nothing to prepare</li><li>Move or cancel any time</li></ul></aside>
+<p>Joseph Fawole and Matt Knowles want to hear how your business runs today, then show you where we can help.</p>
+<ul><li>Free, with no commitment</li><li>Nothing to prepare</li><li>Easy to move or cancel</li></ul></aside>
 <div class="bk__main" id="bkMain" aria-busy="true">
 <div id="bkPick"><h2 id="bkH">Choose a time</h2><p class="sub" id="bkSub">All times are Eastern.</p>
 <div class="cal"><div><div class="cal-head"><button type="button" id="calPrev" aria-label="Earlier month">&#8249;</button><b id="calTitle" aria-live="polite">&nbsp;</b><button type="button" id="calNext" aria-label="Later month">&#8250;</button></div><div class="cal-dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div class="cal-grid" id="calGrid"></div></div><div id="calSlots" aria-live="polite"></div></div>
 <p class="msg" id="bkMsg1" role="status"></p><p style="margin:18px 0 0"><button type="button" class="bk__link" id="bkCancel" hidden>Cancel the call instead</button></p></div>
-<form id="bkForm" hidden novalidate><h2 tabindex="-1" id="bkFormH">Your details</h2><p class="sub">That is all we need.</p>
+<form id="bkForm" hidden novalidate><h2 tabindex="-1" id="bkFormH">Your details</h2><p class="sub">That’s all we need.</p>
 <div class="bk__pick"><b id="bkWhen"></b><button type="button" id="bkBack">Change time</button></div>
 <div class="bk__form"><label class="f">Your name<input type="text" name="name" autocomplete="name" required></label><label class="f">Company<input type="text" name="company" autocomplete="organization"></label>
 <label class="f wide">Email<input type="email" name="email" autocomplete="email" inputmode="email" required></label>
@@ -574,15 +574,15 @@ var MAIL='Please email hello@elevatemanagedservices.com and we will find a time 
 function ask(path,body){var c=new AbortController(),k=setTimeout(function(){c.abort()},20000);
  return fetch(API+path,{method:body?'POST':'GET',signal:c.signal,headers:body?{'Content-Type':'application/json',Accept:'application/json'}:{Accept:'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){d.status=r.status;return d})}).finally(function(){clearTimeout(k)})}
 function load(){main.setAttribute('aria-busy','true');return ask('/times').then(function(d){days={};order=[];(d.times||[]).forEach(function(t){var k=F.d.format(new Date(t));if(!days[k]){days[k]=[];order.push(k)}days[k].push(t)});
- main.setAttribute('aria-busy','false');if(!order.length){view=view||new Date().toISOString().slice(0,7);draw();$('calSlots').innerHTML='';msg($('bkMsg1'),'Our calendar is not answering just now. '+MAIL,1);return}
- msg($('bkMsg1'),'');if(!days[day])day='';if(!view||view<order[0].slice(0,7))view=order[0].slice(0,7);draw();slots()}).catch(function(){main.setAttribute('aria-busy','false');view=view||new Date().toISOString().slice(0,7);draw();msg($('bkMsg1'),'Our calendar is not answering just now. '+MAIL,1)})}
+ main.setAttribute('aria-busy','false');if(!order.length){view=view||new Date().toISOString().slice(0,7);draw();$('calSlots').innerHTML='';msg($('bkMsg1'),'Our calendar isn’t loading right now. '+MAIL,1);return}
+ msg($('bkMsg1'),'');if(!days[day])day='';if(!view||view<order[0].slice(0,7))view=order[0].slice(0,7);draw();slots()}).catch(function(){main.setAttribute('aria-busy','false');view=view||new Date().toISOString().slice(0,7);draw();msg($('bkMsg1'),'Our calendar isn’t loading right now. '+MAIL,1)})}
 function draw(){var y=+view.slice(0,4),m=+view.slice(5)-1,lead=new Date(Date.UTC(y,m,1)).getUTCDay(),n=new Date(Date.UTC(y,m+1,0)).getUTCDate(),h='';
  $('calTitle').textContent=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m,1)));
  for(var i=0;i<lead;i++)h+='<span></span>';for(var d=1;d<=n;d++){var k=view+'-'+('0'+d).slice(-2),ok=!!days[k],nm=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'}).format(new Date(Date.UTC(y,m,d)));
   h+='<button type="button" data-day="'+k+'"'+(ok?'':' disabled')+(k===day?' class="on" aria-pressed="true"':'')+' aria-label="'+nm+(ok?'':', not available')+'">'+d+'</button>'}
  $('calGrid').innerHTML=h;$('calPrev').disabled=!order.length||view<=order[0].slice(0,7);$('calNext').disabled=!order.length||view>=order[order.length-1].slice(0,7)}
 function step(by){var y=+view.slice(0,4),m=+view.slice(5)-1+by,x=new Date(Date.UTC(y,m,1));view=x.toISOString().slice(0,7);draw()}
-function slots(){if(!day){var o=order[0];$('calSlots').innerHTML='<p class="cal-hint">The highlighted days are open. The first is '+F.l.format(new Date(days[o][0]))+'.</p>';return}
+function slots(){if(!day){var o=order[0];$('calSlots').innerHTML='<p class="cal-hint">Highlighted days are open, starting '+F.l.format(new Date(days[o][0]))+'.</p>';return}
  $('calSlots').innerHTML='<p class="cal-day">'+F.l.format(new Date(days[day][0]))+'</p><div class="cal-times">'+days[day].map(function(t){var x=new Date(t),e=F.t.format(x),z=mine.format(x);return '<button type="button" data-at="'+t+'">'+e+(here&&z!==e?'<span>'+z+' your time</span>':'')+'</button>'}).join('')+'</div>'}
 function show(id){['bkPick','bkForm','bkDone'].forEach(function(x){$(x).hidden=x!==id});var top=$('book').querySelector('.bk__main').getBoundingClientRect().top+pageYOffset-100;if(Math.abs(top-pageYOffset)>40&&innerWidth<900){if(window.__lenis)window.__lenis.scrollTo(top,{immediate:true});else scrollTo(0,top)}}
 $('calPrev').onclick=function(){step(-1)};$('calNext').onclick=function(){step(1)};
@@ -599,12 +599,12 @@ form.addEventListener('submit',function(e){e.preventDefault();var v=function(k){
  ask('',{name:v('name'),company:v('company'),email:v('email'),how:v('how'),phone:v('phone'),note:v('note'),botcheck:v('botcheck'),at:at,ref:ref}).then(function(d){
   if(d.ok)return done('You are booked, '+v('name').split(/\s+/)[0]+'.',say(at),'A calendar invitation is on its way to '+v('email')+', with a link to move or cancel. We look forward to meeting you.');
   if(d.why==='taken'){load().then(function(){show('bkPick');msg($('bkMsg1'),gone,1)});return}
-  msg($('bkMsg2'),d.why==='already'?'You already have a call booked with us. The link in your confirmation email moves or cancels it.':d.why==='slow'?'That is a lot of tries in a short time. '+MAIL:'We could not book that just now. '+MAIL,1)
- }).catch(function(){msg($('bkMsg2'),'We did not hear back. Check your inbox for an invitation before trying again, or email hello@elevatemanagedservices.com.',1)}).finally(function(){go.disabled=false;go.textContent='Book the call'})});
+  msg($('bkMsg2'),d.why==='already'?'You already have a call booked with us. The link in your confirmation email moves or cancels it.':d.why==='slow'?'Too many tries in a short time. '+MAIL:'We couldn’t book that time. '+MAIL,1)
+ }).catch(function(){msg($('bkMsg2'),'We didn’t hear back. Check your inbox for an invitation before trying again, or email hello@elevatemanagedservices.com.',1)}).finally(function(){go.disabled=false;go.textContent='Book the call'})});
 /* the link in the confirmation: move it or end it */
 function move(){main.setAttribute('aria-busy','true');ask('/change',{id:change,action:'move',at:at}).then(function(d){main.setAttribute('aria-busy','false');if(d.ok)return done('Your call has moved.',say(at),'A new invitation is on its way, and the old time is off the calendar.');
- if(d.why==='taken')return load().then(function(){msg($('bkMsg1'),gone,1)});msg($('bkMsg1'),'We could not move it just now. '+MAIL,1)}).catch(function(){main.setAttribute('aria-busy','false');msg($('bkMsg1'),'We could not move it just now. '+MAIL,1)})}
-var sure=false;$('bkCancel').onclick=function(){var b=this;if(!sure){sure=true;b.textContent='Yes, cancel my call';return}b.disabled=true;ask('/change',{id:change,action:'cancel'}).then(function(d){if(d.ok)return done('Your call is cancelled.','','It is off the calendar. If you would like to talk another day, come back to this page any time.');b.disabled=false;msg($('bkMsg1'),'We could not cancel it just now. '+MAIL,1)}).catch(function(){b.disabled=false;msg($('bkMsg1'),'We could not cancel it just now. '+MAIL,1)})};
+ if(d.why==='taken')return load().then(function(){msg($('bkMsg1'),gone,1)});msg($('bkMsg1'),'We couldn’t move your call. '+MAIL,1)}).catch(function(){main.setAttribute('aria-busy','false');msg($('bkMsg1'),'We couldn’t move your call. '+MAIL,1)})}
+var sure=false;$('bkCancel').onclick=function(){var b=this;if(!sure){sure=true;b.textContent='Yes, cancel my call';return}b.disabled=true;ask('/change',{id:change,action:'cancel'}).then(function(d){if(d.ok)return done('Your call is cancelled.','','It is off the calendar. If you would like to talk another day, come back to this page any time.');b.disabled=false;msg($('bkMsg1'),'We couldn’t cancel your call. '+MAIL,1)}).catch(function(){b.disabled=false;msg($('bkMsg1'),'We couldn’t cancel your call. '+MAIL,1)})};
 if(change){$('bkTitle').textContent='Change your call.';$('bkH').textContent='Choose a new time';ask('/change?id='+encodeURIComponent(change)).then(function(d){if(d.ok&&!d.past){$('bkSub').textContent='Yours is '+d.when+'. All times are Eastern.';$('bkCancel').hidden=false;return load()}change='';$('bkTitle').textContent='Let\u2019s talk for thirty minutes.';$('bkH').textContent='Choose a time';return load().then(function(){msg($('bkMsg1'),'That call is no longer on the calendar. You can book a new one here.')})}).catch(load)}else load();
 })();
 </script>
