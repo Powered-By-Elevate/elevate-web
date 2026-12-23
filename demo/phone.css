@@ -1,0 +1,412 @@
+/* The phone view (js/phone.js). Everything here is under html[data-phone], which the app sets only
+   when it draws the phone layout, so the desktop and the tablet are untouched. Colours come from the
+   client's brand variables, so each client's phone wears their own colours. */
+html[data-phone] #rail, html[data-phone] #tabs, html[data-phone] #bar { display: none !important; }
+html[data-phone] { --gut: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
+html[data-phone] #page { padding: 0 var(--gut) calc(96px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+html[data-phone] :is(button, a, [data-act], [role="button"]) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html[data-phone] .ph { touch-action: pan-y; }
+html[data-phone] body { background: var(--ground); }
+
+.ph { display: flex; flex-direction: column; gap: 14px; padding-top: calc(14px + env(safe-area-inset-top)); font-family: var(--font-body); color: var(--ink); }
+/* nothing moves on a plain redraw: only a view that was just opened plays in (.ph.enter, further down) */
+@keyframes ph-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back { animation: none !important; } }
+
+.ph-top { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
+.ph-mark { width: 42px; height: 42px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-sm); display: grid; place-items: center; overflow: hidden; flex: none; }
+.ph-mark img { width: 100%; height: 100%; object-fit: contain; }
+.ph-top > div { flex: 1; min-width: 0; }
+.ph-top b, .ph-top small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-me { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper); box-shadow: var(--shadow-sm); color: var(--ink-soft); display: grid; place-items: center; flex: none; }
+.ph-acts { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; }
+a.ph-btn { display: block; text-align: center; text-decoration: none; }
+.ph-top small { display: block; font-size: 13px; color: var(--ink-faint); line-height: 1.2; }
+.ph-top b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 1.15; letter-spacing: -.01em; }
+
+.ph-seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--ground-deep); border-radius: 12px; padding: 3px; }
+.ph-seg button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); padding: 9px 0; border-radius: 10px; min-height: 44px; }
+.ph-seg button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+.ph-hero { border-radius: 22px; padding: 22px 20px 20px; color: #fff; background: linear-gradient(150deg, var(--accent) 0%, var(--accent-deep) 55%, var(--navy) 130%); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.ph-hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.2), rgba(255,255,255,0) 70%); pointer-events: none; }
+.ph-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; opacity: .85; }
+.ph-hero strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 50px; line-height: 1.05; letter-spacing: -.02em; margin: 6px 0 8px; }
+.ph-hero p { margin: 0; font-size: 15px; line-height: 1.45; opacity: .94; }
+.ph-meter { height: 6px; border-radius: 6px; background: rgba(255,255,255,.22); margin-top: 16px; overflow: hidden; }
+.ph-meter i { display: block; height: 100%; border-radius: 6px; background: #fff; }
+.ph-tag { display: inline-block; margin-top: 12px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.18); padding: 5px 10px; border-radius: 999px; }
+
+.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ph-grid.three { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ph-grid.one { grid-template-columns: 1fr; margin: 10px 0 14px; }
+.ph-tile { background: var(--paper); border-radius: 18px; padding: 14px 14px 13px; box-shadow: var(--shadow-sm); min-width: 0; }
+.ph-l { display: block; font-size: 12.5px; color: var(--ink-faint); font-weight: 500; }
+.ph-tile b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 1.15; letter-spacing: -.01em; margin-top: 3px; }
+.ph-grid.one .ph-tile { text-align: center; }
+.ph-grid.three .ph-tile { padding: 12px 10px; text-align: center; } .ph-grid.three .ph-tile b { font-size: 21px; }
+.ph-s { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 3px; }
+.ph-chip { font-weight: 700; } .ph-chip.up { color: var(--good); } .ph-chip.down { color: var(--bad); }
+
+.ph-card { background: var(--paper); border-radius: 20px; padding: 16px 16px; box-shadow: var(--shadow-sm); border: 0; text-align: left; font: inherit; color: inherit; width: 100%; }
+.ph-card h3, .ph-sheet h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); font-family: var(--font-body); }
+.ph-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 132px; align-items: end; }
+.ph-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 6px; }
+.ph-bar i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--accent) 28%, var(--paper)); }
+.ph-bar.now i { background: var(--accent); }
+.ph-bar span { font-size: 11px; color: var(--ink-faint); font-weight: 600; }
+.ph-bar.now span { color: var(--ink); }
+
+.ph-status, .ph-nudge { display: flex; align-items: center; gap: 12px; }
+.ph-status b, .ph-nudge b { display: block; font-size: 15px; line-height: 1.3; }
+.ph-status div span, .ph-nudge div span { display: block; font-size: 13px; color: var(--ink-faint); margin-top: 2px; }
+.ph-nudge div { flex: 1; } .ph-nudge svg { color: var(--ink-faint); flex: none; }
+.ph-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-faint); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
+.ph-dot.good { background: var(--good); box-shadow: 0 0 0 4px var(--good-tint); }
+.ph-dot.warn { background: var(--warn); box-shadow: 0 0 0 4px var(--warn-tint); }
+
+.ph-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ph-list li { display: flex; align-items: center; gap: 12px; }
+.ph-date { width: 46px; height: 50px; border-radius: 12px; background: var(--tint); color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; flex: none; line-height: 1.1; }
+.ph-date b { font-family: var(--font-display); font-size: 20px; letter-spacing: 0; color: var(--ink); }
+.ph-list li div b { display: block; font-size: 15px; } .ph-list li div span { display: block; font-size: 13px; color: var(--ink-faint); }
+
+.ph-prop { background: var(--paper); border-radius: 22px; box-shadow: var(--shadow-sm); border: 0; padding: 0; overflow: hidden; text-align: left; font: inherit; color: inherit; width: 100%; display: block; }
+.ph-photo { height: 150px; background: linear-gradient(150deg, var(--accent), var(--navy)) center/cover; position: relative; display: flex; align-items: flex-end; padding: 14px 16px; }
+.ph-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,14,24,.72), rgba(8,14,24,0) 62%); }
+.ph-photo h3 { position: relative; margin: 0; color: #fff; font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: -.01em; }
+.ph-occ { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,.94); color: #16202e; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+.ph-nums { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 8px 10px; text-align: center; }
+.ph-nums div + div { border-left: 1px solid var(--rule-soft); }
+.ph-nums b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.ph-nums span { font-size: 12px; color: var(--ink-faint); }
+.ph-next { display: flex; align-items: center; gap: 10px; padding: 11px 16px 14px; border-top: 1px solid var(--rule-soft); font-size: 13.5px; color: var(--ink-soft); }
+.neg { color: var(--bad); }
+
+.ph-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 15px; }
+.ph-line span { color: var(--ink-soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-line b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ph-line.big { padding-top: 0; } .ph-line.big span { color: var(--ink); font-weight: 600; } .ph-line.big b { font-family: var(--font-display); font-size: 26px; }
+.ph-line.total { border-top: 1.5px solid var(--ink); margin-top: 8px; padding-top: 12px; } .ph-line.total span { color: var(--ink); font-weight: 700; } .ph-line.total b { font-family: var(--font-display); font-size: 22px; }
+.ph-spend { padding: 3px 0 7px; } .ph-spend .ph-line { padding: 5px 0 4px; }
+.ph-track { height: 6px; border-radius: 6px; background: var(--ground); overflow: hidden; }
+.ph-track i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.ph-lines { background: var(--ground); border-radius: 16px; padding: 8px 14px; margin: 14px 0 18px; }
+.ph-foot { margin: 4px 6px 0; font-size: 13px; line-height: 1.45; color: var(--ink-faint); text-align: center; }
+.ph-btn { border: 1.5px solid var(--rule); background: none; border-radius: 14px; padding: 13px; font: inherit; font-weight: 600; font-size: 15px; color: var(--ink); min-height: 48px; }
+
+/* the bookkeeping desk, drawn by its own page and set in the phone's cards */
+.ph-desk input, .ph-desk select, .ph-desk textarea { font-size: 16px; }
+.ph-desk input:not([type=checkbox]):not([type=radio]):not([type=file]), .ph-desk select, .ph-desk textarea, .ph-desk button, .ph-desk .btn, .ph-desk a.btn { min-height: 44px; }
+.ph-desk .btn { padding-left: 16px; padding-right: 16px; font-size: 15px; }
+.ph-desk .page-head, .ph-desk .page-title { display: none; }
+
+#ptabs { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 300; display: flex; background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-radius: 24px; box-shadow: var(--shadow-lg); padding: 6px; border: 1px solid var(--rule-soft); }
+#ptabs button { flex: 1; border: 0; background: none; font: 600 11.5px var(--font-body); color: var(--ink-faint); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 18px; min-height: 52px; }
+#ptabs button.on { color: var(--ink); background: var(--tint); }
+#ptabs button.on svg { color: var(--accent); }
+.ph-ic { position: relative; display: block; height: 22px; }
+.ph-ic em { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; border-radius: 9px; background: #b3261e; color: #fff; font: 700 10.5px/17px var(--font-body); text-align: center; padding: 0 4px; font-style: normal; }
+
+.psheet { position: fixed; inset: 0; z-index: 400; }
+.ph-back { position: absolute; inset: 0; background: rgba(8, 14, 24, .5); animation: ph-fade .22s ease backwards; transition: opacity .26s ease; touch-action: none; }
+.ph-sheet { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 88vh; max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 14px)); background: var(--paper); color: var(--ink); border-radius: 26px 26px 0 0;
+  animation: ph-up .34s cubic-bezier(.2, .8, .2, 1) backwards; transition: transform .3s cubic-bezier(.2, .8, .2, 1); will-change: transform; font-family: var(--font-body); box-shadow: 0 -18px 40px -22px rgba(0, 0, 0, .45); }
+/* the sheet's own colour runs on below it, so a pull up never shows the page through the bottom edge */
+.ph-sheet::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 60vh; background: inherit; }
+.ph-sbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 0 max(18px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+.psheet.drag .ph-sheet, .psheet.drag .ph-back { transition: none; }
+.psheet.out { pointer-events: none; }
+.psheet.out .ph-sheet { transition: transform .26s cubic-bezier(.4, 0, 1, 1); transform: translate3d(0, 105%, 0) !important; }
+.psheet.out .ph-back { opacity: 0 !important; }
+.ph-sheet h2 { margin: 2px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -.01em; }
+.ph-sub { margin: 0 0 14px; font-size: 14px; color: var(--ink-faint); }
+.ph-sheet .ph-tile { background: var(--ground); box-shadow: none; }
+.ph-grab { flex: none; display: block; width: 100%; height: 44px; margin-bottom: -6px; border: 0; background: none; position: relative; touch-action: none; }
+.ph-grab::after { content: ""; position: absolute; left: 50%; top: 10px; width: 42px; height: 5px; margin-left: -21px; border-radius: 5px; background: var(--rule); }
+@keyframes ph-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ph-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* an empty month shows the last one with figures; this is the small line that says so */
+html[data-phone] .ph-sub0 { display: block; font-size: 12px; font-weight: 500; line-height: 1.3; opacity: .8; margin: 2px 0 6px; vertical-align: baseline; }
+
+/* an agency on a phone: the six chairs as chips, and the lists they open (pages/agency.js agencyPhone) */
+/* the tabs move sideways and no other way: a finger on them cannot drag them, or the page, up and down */
+.ph-chips { position: relative; display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; scroll-padding: 0 var(--gut); margin: 0 calc(-1 * var(--gut)); padding: 2px var(--gut) 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.ph-chips::-webkit-scrollbar { display: none; }
+.ph-chips button { flex: 0 0 auto; scroll-snap-align: start; border: 0; border-radius: 999px; padding: 0 16px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; background: var(--paper); color: var(--ink-soft); box-shadow: var(--shadow-sm); }
+.ph-chips button.on { background: var(--navy); color: #fff; }
+.ag-plist li { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--rule-soft); }
+.ag-plist li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ag-plist li > div { flex: 1; min-width: 0; }
+.ag-plist li .ag-pace { margin-top: 7px; }
+.ag-plist .n { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ag-plist li[data-act] { cursor: pointer; }
+.ph .ag-alerts { grid-template-columns: 1fr; gap: 12px; }
+.ph .ag-heat { grid-template-columns: minmax(64px, .9fr) repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
+.ph .ag-heat em { font-size: 15px; padding: 11px 2px; }
+.ph .ag-heat-n small { display: none; }
+.ph .ag-sim-deals { margin-top: 14px; }
+.ph .ag-deal { min-height: 52px; }
+.ph .ag-dials { grid-template-columns: repeat(3, 1fr); }
+.ph .ag-scope { max-width: 300px; }
+.ph-hero strong { overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ motion on a phone (phone.js arm)
+   The scene in the hero card, figures and cards arriving, the charm on a tap, on the tab that is on, and
+   under a pull at the top of the page. */
+.ph-hero { isolation: isolate; }
+.ph-hero > :not(.m-sky) { position: relative; z-index: 1; }
+html[data-phone] .ph-hero .m-sky { z-index: 0; }
+html[data-phone] .ph-hero .m-wing { right: -6%; width: 78%; }
+html[data-phone] .ph-hero .m-plane.p1 { --w: 62%; --x: 40%; --y: 4%; --o: .3; }
+html[data-phone] .ph-hero .m-plane.p2 { --w: 28%; --x: 14%; --y: 58%; --o: .2; }
+html[data-phone] .ph-hero .m-plane.p3 { --w: 18%; --x: 70%; --y: 70%; --o: .14; }
+/* a brand with a charm and no mark of its own in motion flies the charm */
+html[data-phone]:not([data-motif]) .ph-hero .m-plane { aspect-ratio: 48 / 34; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b { background: none; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b::before { content: ""; position: absolute; inset: 0; background: #fff; -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b::after, html[data-phone]:not([data-motif]) .ph-hero .m-plane::before { display: none; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p1 { --w: 30%; --x: 62%; --y: 10%; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p2 { --w: 16%; --x: 40%; --y: 62%; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p3 { --w: 11%; --x: 80%; --y: 72%; }
+
+/* a view that was just opened settles in, one piece after another */
+.ph.enter > * { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ph.enter > :nth-child(2) { animation-delay: .04s; } .ph.enter > :nth-child(3) { animation-delay: .09s; } .ph.enter > :nth-child(4) { animation-delay: .15s; }
+.ph.enter > :nth-child(5) { animation-delay: .21s; } .ph.enter > :nth-child(6) { animation-delay: .27s; } .ph.enter > :nth-child(n+7) { animation-delay: .32s; }
+.ph.enter .ph-grid > * { animation: ph-pop .5s cubic-bezier(.2, 1.2, .3, 1) backwards; }
+.ph.enter .ph-grid > :nth-child(1) { animation-delay: .12s; } .ph.enter .ph-grid > :nth-child(2) { animation-delay: .17s; } .ph.enter .ph-grid > :nth-child(3) { animation-delay: .22s; } .ph.enter .ph-grid > :nth-child(4) { animation-delay: .27s; }
+.ph.enter .ph-bars i { transform-origin: bottom; animation: ph-grow .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: .3s; }
+.ph.enter .ph-meter i { transform-origin: left; animation: ph-meter .9s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
+@keyframes ph-rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
+@keyframes ph-pop { from { opacity: 0; transform: scale(.9); } }
+@keyframes ph-grow { from { transform: scaleY(0); } }
+@keyframes ph-meter { from { transform: scaleX(0); } }
+
+/* the brand's headlines in capitals */
+html[data-phone][data-caps] :is(.ph-hero strong, .ph-top b, .ph-tile > b, .ph-eyebrow) { text-transform: uppercase; }
+html[data-phone][data-caps] .ph-hero strong { font-weight: 800; letter-spacing: .01em; font-size: 54px; }
+html[data-phone][data-caps] .ph-tile > b { font-weight: 800; }
+
+/* the charm on a tap: across a tile, and in beside a row */
+html[data-phone][data-charm] .ph-tile { position: relative; overflow: hidden; }
+html[data-phone][data-charm] .ph-tile::after { content: ""; position: absolute; right: 12px; top: 10px; width: 36px; height: 24px; opacity: 0; pointer-events: none;
+  background: var(--accent-lift, var(--accent)); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+html[data-phone][data-charm="plane"] .ph-tile.tapped::after { animation: ph-fly 1.5s cubic-bezier(.2, .7, .3, 1) both; }
+html[data-phone][data-charm="turtle"] .ph-tile.tapped::after { top: auto; bottom: 8px; animation: ph-walk 1.6s steps(9) both; }
+html[data-phone][data-charm="camera"] .ph-tile.tapped::after { animation: ph-snap 1.5s cubic-bezier(.3, 1.5, .4, 1) both; }
+html[data-phone][data-charm="hardhat"] .ph-tile.tapped::after { animation: ph-drop 1.5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ph-fly { 0% { opacity: 0; transform: translate3d(-150px, 44px, 0) rotate(-20deg) scale(.6); } 25% { opacity: 1; } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate3d(60px, -30px, 0) rotate(-8deg) scale(1.15); } }
+@keyframes ph-walk { 0% { opacity: 1; transform: translate3d(50px, 0, 0) scaleX(-1); } 100% { opacity: 1; transform: translate3d(-150px, 0, 0) scaleX(-1); } }
+@keyframes ph-snap { 0% { opacity: 0; transform: scale(.3) rotate(-18deg); } 20% { opacity: 1; transform: scale(1.25) rotate(4deg); filter: brightness(4); } 35%, 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: scale(.8); } }
+@keyframes ph-drop { 0% { opacity: 0; transform: translate3d(0, -40px, 0) rotate(-24deg); } 25%, 80% { opacity: 1; transform: rotate(-8deg); } 100% { opacity: 0; transform: translate3d(0, 6px, 0) rotate(-8deg); } }
+html[data-phone][data-charm] :is(.ph-list li div > b:first-child, .ph-line > span)::before { content: ""; display: inline-block; vertical-align: -2px; width: 0; height: 13px; opacity: 0;
+  background: var(--accent); -webkit-mask: var(--charm) left center / 19px 13px no-repeat; mask: var(--charm) left center / 19px 13px no-repeat; transition: width .32s cubic-bezier(.2, .8, .2, 1), margin-right .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+html[data-phone][data-charm] :is(.ph-list li.tapped div > b:first-child, .ph-line.tapped > span)::before { width: 19px; margin-right: 7px; opacity: 1; }
+
+/* no charm on the tab bar (Matt, 2026-12-11: "the tokens look strange on these buttons. just remove them") */
+
+/* a pull at the top of the page */
+#ppull { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); z-index: 250; width: 54px; height: 54px; margin-left: -27px; border-radius: 50%; display: none; place-items: center;
+  background: var(--navy); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); transform: translate3d(0, calc(var(--p, 0) * 1px - 70px), 0) rotate(calc(var(--p, 0) * 2.4deg)); opacity: calc(var(--p, 0) / 60); }
+#ppull.show { display: grid; }
+#ppull i { width: 34px; height: 22px; background: #fff; -webkit-mask: var(--charm, radial-gradient(circle, #000 30%, transparent 32%)) center / contain no-repeat; mask: var(--charm, radial-gradient(circle, #000 30%, transparent 32%)) center / contain no-repeat; }
+#ppull.ready { background: var(--accent); }
+#ppull.away { transition: transform .5s cubic-bezier(.4, 0, .9, .4), opacity .5s; transform: translate3d(70vw, -120px, 0) rotate(-20deg); opacity: 0; }
+html:not([data-phone]) #ppull { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ph.enter > *, .ph.enter .ph-grid > *, .ph.enter .ph-bars i, .ph.enter .ph-meter i { animation: none !important; }
+  html[data-phone] .ph-tile.tapped::after { animation: none !important; opacity: 1; }
+}
+@media print { #ppull, #ptabs { display: none !important; } }
+
+/* ------------------------------------------------------------ agency, every row opens
+   A phone cannot cross-read a wide table, so a client, an ad account, a proposal and a website each open as
+   a sheet. These are the pieces those sheets and the lists that lead to them are made of. */
+.ag-pnote { margin: -6px 0 12px; font-size: 13px; line-height: 1.4; color: var(--ink-faint); }
+.ag-go { flex: none; width: 8px; height: 14px; margin-left: 2px; color: var(--ink-faint); opacity: .7; }
+.ag-plist li[data-act]:active, .ag-alert[data-act]:active, .ag-board button:active { background: var(--ground); }
+.ag-plist li { gap: 10px; }
+.ag-plist li .ag-dot { flex: none; width: 10px; height: 10px; }
+.ag-plist li > .tag, .ag-plist li > .status-tag { flex: none; }
+.ag-alert[data-act] { cursor: pointer; }
+.ag-split { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12.5px; opacity: .9; }
+.ag-split em { font-style: normal; font-variant-numeric: tabular-nums; }
+.ag-board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ag-board button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--ground); color: var(--ink); font: inherit; text-align: left; border-left: 4px solid var(--good); }
+.ag-board button.warn { border-left-color: #e0a21c; background: var(--warn-tint); }
+.ag-board button.bad { border-left-color: var(--bad); background: var(--bad-tint); }
+.ag-board button i { display: none; }
+.ag-board button b { grid-column: 1 / 3; font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ag-board button span { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.ag-fc { padding: 4px 0 10px; }
+.ag-fc .ph-line { padding-bottom: 6px; font-size: 14px; }
+.ag-stack { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--ground); }
+.ag-stack i { display: block; height: 100%; }
+.ag-stack .a, .ag-key .k-a { background: var(--navy); }
+.ag-stack .b, .ag-key .k-b { background: var(--accent); }
+.ag-stack .c, .ag-key .k-c { background: color-mix(in srgb, var(--accent) 35%, var(--paper)); }
+.ph.enter .ag-stack { transform-origin: left; animation: ph-meter .8s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+.ph-sheet .ag-say { margin: 12px 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--ground); border-left: 4px solid var(--rule); }
+.ph-sheet .ag-say.good { border-left-color: var(--good); background: var(--good-tint); }
+.ph-sheet .ag-say.warn { border-left-color: #e0a21c; background: var(--warn-tint); }
+.ph-sheet .ag-say.bad { border-left-color: var(--bad); background: var(--bad-tint); }
+.ag-lights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.ag-lights span { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 11px 12px; border-radius: 14px; background: var(--ground); }
+.ag-lights small { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.ag-lights b { font-size: 14px; }
+.ag-lights .ag-dot { width: 12px; height: 12px; }
+.ph-sheet h3 { margin-top: 20px; }
+.ph-sheet .ph-grid { margin-bottom: 4px; }
+.ph-sheet .ph-lines { margin: 0 0 4px; }
+.ag-pbar { padding: 2px 0 6px; }
+.ag-pbar .ag-pace { display: block; width: 100%; }
+.ph-sheet .ph-acts { margin-top: 22px; }
+.ph-btn.go { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ph-sheet .ag-alert { margin: 0 0 4px; }
+@media (prefers-reduced-motion: reduce) { .ph.enter .ag-stack { animation: none !important; } }
+.ag-plist li[data-act] { min-height: 48px; }
+
+
+/* ------------------------------------------------------------ turning between views
+   A finger across the page leans it (phone.js pager), and the view that arrives comes in from the side it
+   was pulled from. The header and the row of chips hold still: they are the frame, not the page. */
+.ph.swipe > :not(.ph-top):not(.ph-chips):not(.mast) { transform: translate3d(var(--dx, 0), 0, 0); }
+.ph.swipe > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { transform: translate3d(var(--dx, 0), 0, 0); }
+.ph.enter:is(.dir-next, .dir-prev) > :is(.ph-top, .ph-chips) { animation: none; }
+.ph.enter.dir-next > :not(.ph-top):not(.ph-chips):not(.mast) { animation-name: ph-from-r; }
+.ph.enter.dir-prev > :not(.ph-top):not(.ph-chips):not(.mast) { animation-name: ph-from-l; }
+@keyframes ph-from-r { from { opacity: 0; transform: translate3d(44px, 0, 0); } }
+@keyframes ph-from-l { from { opacity: 0; transform: translate3d(-44px, 0, 0); } }
+
+/* ------------------------------------------------------------ the masthead look
+   For a brand with its own scene (brand.motif). The pieces that open a view (header, chips, the answer, its
+   four figures) run together as one dark block from edge to edge and up under the status bar, set in the
+   brand's display face. The row of chips stays at the top of the glass as the page scrolls. Below it the
+   page is the brand's paper, and each card is a numbered section under a heavy rule, not a box. */
+html[data-phone][data-mast] { background: var(--navy); }
+html[data-phone][data-mast] body { background: none; }
+html[data-phone][data-mast] #page { background: var(--ground); min-height: 100vh; min-height: 100dvh; }
+html[data-phone][data-mast] body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 260; }
+html[data-phone][data-mast] .ph { padding-top: 0; counter-reset: sec; }
+html[data-phone][data-mast] .ph > .mast { margin: -14px calc(-1 * var(--gut)) 0; padding-left: var(--gut); padding-right: var(--gut); background: var(--navy); color: #fff; border-radius: 0; box-shadow: none; }
+html[data-phone][data-mast] .ph > .mast:first-child { margin-top: 0; padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+html[data-phone][data-mast] .ph > .mast-end { border-radius: 0 0 30px 30px; padding-bottom: 24px; box-shadow: 0 18px 30px -24px rgba(0, 0, 0, .55); }
+html[data-phone][data-mast] .ph.enter > .mast { animation: none; }
+html[data-phone][data-mast] .ph.enter > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+html[data-phone][data-mast] .ph.enter.dir-next > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-r; }
+html[data-phone][data-mast] .ph.enter.dir-prev > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-l; }
+
+html[data-phone][data-mast] .ph-top.mast { padding-bottom: 14px; }
+html[data-phone][data-mast] .ph-top.mast .ph-mark { background: rgba(255, 255, 255, .08); box-shadow: none; }
+html[data-phone][data-mast] .ph-top.mast small { color: rgba(255, 255, 255, .62); }
+html[data-phone][data-mast] .ph-top.mast b { color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .02em; }
+html[data-phone][data-mast] .ph-top.mast .ph-me { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
+
+html[data-phone][data-mast] .ph-chips.mast { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 200; gap: 22px; padding-top: 0; padding-bottom: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-mast] .ph-chips.mast button { background: none; box-shadow: none; border-radius: 0; padding: 0; min-height: 46px; color: rgba(255, 255, 255, .58);
+  font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color .2s, border-color .2s; }
+html[data-phone][data-mast] .ph-chips.mast button.on { color: #fff; border-bottom-color: var(--accent); }
+html[data-phone][data-mast] .ph-seg.mast { padding-top: 6px; padding-bottom: 6px; border-radius: 0; }
+html[data-phone][data-mast] .ph-seg.mast.mast-end { padding-bottom: 22px; border-radius: 0 0 30px 30px; }
+html[data-phone][data-mast] .ph-grid.mast + .ph-seg.mast { padding-top: 0; }
+html[data-phone][data-mast] .ph-seg.mast button { color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .08); border-radius: 0; }
+html[data-phone][data-mast] .ph-seg.mast button:first-child { border-radius: 12px 0 0 12px; } html[data-phone][data-mast] .ph-seg.mast button:last-child { border-radius: 0 12px 12px 0; }
+html[data-phone][data-mast] .ph-seg.mast button.on { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; box-shadow: none; }
+
+html[data-phone][data-mast] .ph-hero.mast { padding-top: 26px; padding-bottom: 22px; background: radial-gradient(130% 95% at 105% -5%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 62%) var(--navy); }
+html[data-phone][data-mast] .ph-hero.mast::after { display: none; }
+html[data-phone][data-mast] .ph-hero.mast .ph-eyebrow { display: block; color: color-mix(in srgb, var(--accent) 62%, #fff); letter-spacing: .12em; }
+html[data-phone][data-mast] .ph-hero.mast .ph-eyebrow::before { content: ""; display: block; width: 46px; height: 5px; background: var(--accent); margin-bottom: 14px; }
+html[data-phone][data-mast] .ph-hero.mast strong { font-size: clamp(64px, 23vw, 96px); line-height: .9; margin: 10px 0 12px; letter-spacing: 0; }
+html[data-phone][data-mast] .ph-hero.mast p { font-size: 16px; max-width: 30ch; opacity: .9; }
+html[data-phone][data-mast] .ph-hero.mast .ph-meter { height: 8px; border-radius: 0; background: rgba(255, 255, 255, .16); }
+html[data-phone][data-mast] .ph-hero.mast .ph-meter i { border-radius: 0; background: var(--accent); }
+html[data-phone][data-mast] .ph-hero.mast .ph-tag { background: rgba(255, 255, 255, .12); border-radius: 0; }
+
+html[data-phone][data-mast] .ph-grid.mast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-mast] .ph-grid.mast.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile { background: none; box-shadow: none; border-radius: 0; padding: 0 8px 0 10px; border-left: 1px solid rgba(255, 255, 255, .16); text-align: left; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile:first-child { border-left: 0; padding-left: 0; }
+html[data-phone][data-mast] .ph-grid.mast .ph-l { color: rgba(255, 255, 255, .62); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; min-height: 2.5em; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile > b { color: #fff; font-size: clamp(17px, 5.3vw, 25px); line-height: 1; margin-top: 4px; white-space: nowrap; }
+html[data-phone][data-mast] .ph-grid.mast .ph-s { color: rgba(255, 255, 255, .55); font-size: 10.5px; line-height: 1.25; margin-top: 5px; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile::after { right: 2px; top: 0; width: 26px; height: 18px; }
+
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) { counter-increment: sec; background: none; box-shadow: none; border-radius: 0; padding: 16px 0 4px; border-top: 3px solid var(--ink); margin-top: 10px; }
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3 { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 27px; line-height: 1; letter-spacing: .01em; color: var(--ink); margin-bottom: 12px; }
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3::before { content: counter(sec, decimal-leading-zero); font-size: 14px; letter-spacing: .08em; color: var(--accent-deep, var(--accent)); }
+html[data-phone][data-mast] .ph .ag-pnote { margin-top: -4px; font-size: 13.5px; color: var(--ink-soft); }
+html[data-phone][data-mast] .ph :is(.ph-track, .ag-stack) { background: var(--rule-soft); border-radius: 0; }
+html[data-phone][data-mast] .ph .ag-board button { background: var(--paper); border-radius: 0; box-shadow: var(--shadow-sm); }
+html[data-phone][data-mast] .ph .ag-board button.warn { background: var(--warn-tint); } html[data-phone][data-mast] .ph .ag-board button.bad { background: var(--bad-tint); }
+html[data-phone][data-mast] .ph .ag-plist li { border-bottom-color: var(--rule); }
+html[data-phone][data-mast] .ph > .ph-seg:not(.mast) { margin-top: 6px; }
+
+html[data-phone][data-mast] #ptabs { background: color-mix(in srgb, var(--navy) 94%, transparent); }
+html[data-phone][data-mast] #ptabs button { color: rgba(255, 255, 255, .6); }
+html[data-phone][data-mast] #ptabs button.on { color: #fff; background: rgba(255, 255, 255, .1); }
+html[data-phone][data-mast] #ptabs button.on svg { color: #fff; }
+html[data-phone][data-mast] #ppull { border: 2px solid rgba(255, 255, 255, .35); }
+
+html[data-phone][data-mast][data-caps] .ph-sheet h2 { text-transform: uppercase; }
+html[data-phone][data-mast] .ph-sheet h2 { font-weight: 800; font-size: 34px; line-height: 1.08; overflow-wrap: anywhere; letter-spacing: .01em; margin-bottom: 6px; }
+html[data-phone][data-mast] .ph-sheet h3 { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .03em; color: var(--ink); border-top: 2px solid var(--ink); padding-top: 12px; }
+html[data-phone][data-mast] .ph-sheet :is(.ph-tile, .ph-lines, .ag-lights span, .ag-say, .ph-btn) { border-radius: 0; }
+html[data-phone][data-mast] .ph-btn.go { background: var(--accent); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back, .psheet.out .ph-sheet { transition: none !important; } html[data-phone][data-mast] .ph.enter > .mast > * { animation: none !important; } }
+/* a heading never rides up under the handle: tall capitals need their own line height inside a box that scrolls */
+.ph-sbody > h2:first-child { margin-top: 0; padding-top: 2px; }
+
+/* the account sheet's two ways out to the portal's own pages */
+.ph-links { display: grid; gap: 8px; margin: 14px 0 4px; }
+.ph-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 12px; background: var(--ground-deep); color: var(--ink); text-decoration: none; }
+.ph-link b { font-size: 15px; font-weight: 600; }
+.ph-link span { font-size: 13px; color: var(--ink-soft); text-align: right; }
+/* the masthead on a brand with no artwork of its own in motion: its logo was drawn for a light ground, so it keeps
+   a light plate, and a long company name is given the room to be read whole */
+html[data-phone][data-mast]:not([data-motif]) .ph-top.mast .ph-mark:has(img) { background: #fff; }
+/* up and down on the dark masthead: the page's green and red lifted toward white so they read on any brand's navy */
+html[data-phone][data-mast] .mast .ph-chip.up { color: color-mix(in srgb, var(--good) 45%, #fff); }
+html[data-phone][data-mast] .mast .ph-chip.down { color: color-mix(in srgb, var(--bad) 45%, #fff); }
+html[data-phone][data-mast]:not([data-caps]) .ph-top.mast b { font-size: clamp(17px, 5vw, 22px); letter-spacing: 0; white-space: normal; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* the compass on a phone's masthead: the dial sits to the right of the figure, half off the edge */
+html[data-phone][data-scene="compass"] .ph-hero .m-wing { right: -16%; top: 6%; bottom: auto; width: 62%; aspect-ratio: 1; }
+html[data-phone][data-scene="compass"] .ph-hero .m-plane { left: 50%; top: 50%; width: var(--w); aspect-ratio: 1; margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); }
+html[data-phone][data-scene="compass"] .ph-hero .m-plane.p1 { --w: 62%; --o: .2; } html[data-phone][data-scene="compass"] .ph-hero .m-plane.p2 { --w: 96%; --o: .4; } html[data-phone][data-scene="compass"] .ph-hero .m-plane.p3 { --w: 128%; --o: .4; }
+/* the tide on a phone's masthead: the mark rides to the right of the figure, the swell under it */
+html[data-phone][data-scene="tide"] .ph-hero .m-wing { right: 0; width: 66%; }   /* kept inside the hero, a mark cut at the edge reads as a fault on a phone */
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p1 { aspect-ratio: 1.75; --w: 46%; --x: 36%; --y: 8%; --o: .24; }
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p2 { --w: 100%; --x: 0%; --y: 60%; --o: .22; }
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p3 { --w: 80%; --x: 16%; --y: 74%; --o: .12; }
+/* a full-colour logo keeps its white plate on the masthead */
+html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { background: #fff; }
+
+/* a mark in its own parts on a phone's masthead: up in the corner beside the figure's label, whole and inside the hero */
+html[data-phone][data-mark] .ph-hero .m-wing { right: 14px; top: 10px; bottom: auto; width: 24%; aspect-ratio: 1; opacity: 1; }
+html[data-phone][data-mark] .ph-hero .m-plane.p1 { --w: 100%; left: 0; top: 0; margin: 0; --o: .42; }
+html[data-phone][data-mark][data-scene="lantern"] .ph-hero .m-plane.p1 { --o: .85; }
+
+/* The brief on the phone home (pages/misc.js brief) */
+html[data-phone] .ph-brief p { margin: 0 0 8px; font-size: 16px; line-height: 1.55; }
+html[data-phone] .ph-brief p b { font-weight: 650; white-space: nowrap; }
+html[data-phone] .ph-brief > span { display: block; font-size: 13px; opacity: .7; line-height: 1.4; }
+
+/* Watch on the phone home: what left its usual range (pages/misc.js watchFlags) */
+html[data-phone] .ph-watch div span b { font-weight: 650; display: inline; font-size: inherit; }
+
+/* the camera on the phone hero: one camera at the right, in full colour */
+html[data-phone][data-scene="camera"] .ph-hero .m-wing { right: 3%; width: 21%; }
+html[data-phone][data-scene="camera"] .ph-hero { padding-right: calc(21% + 22px); }
+html[data-phone][data-scene="camera"] .ph-hero .m-plane.p1 { aspect-ratio: 3 / 4; --w: 100%; --x: 0%; --y: 2%; --o: 1; }
+html[data-phone][data-scene="camera"] .ph-hero .m-plane:is(.p2, .p3) { display: none; }
+
+/* a prospect's demo ends on the one ask */
+.ph-invite { display: grid; gap: 8px; }
+.ph-invite b { font-size: 18px; line-height: 1.3; }
+.ph-invite span { color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+.ph-invite a.ph-btn { margin-top: 8px; background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }

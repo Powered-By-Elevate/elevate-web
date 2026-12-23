@@ -2,12 +2,12 @@
    and the unit detail all come from the industry profile, which is what makes
    the same build read as a construction dashboard and a fleet dashboard. */
 
-import * as F from '../fmt.js?v=817eb67c96';
-import * as C from '../chart.js?v=817eb67c96';
-import * as U from '../ui.js?v=817eb67c96';
-import { esc, icon } from '../icons.js?v=817eb67c96';
-import { motif } from '../scenes.js?v=817eb67c96';
-import * as M from '../calm.js?v=817eb67c96';
+import * as F from '../fmt.js?v=d33d7d47ef';
+import * as C from '../chart.js?v=d33d7d47ef';
+import * as U from '../ui.js?v=d33d7d47ef';
+import { esc, icon } from '../icons.js?v=d33d7d47ef';
+import { motif } from '../scenes.js?v=d33d7d47ef';
+import * as M from '../calm.js?v=d33d7d47ef';
 
 /* ⚖️ The calm pass (Matt, 2026-11-16: *"i would never use the current financial
    dashboard we have because it is so overwhelming that it doesnt feel useful"*,
@@ -224,7 +224,7 @@ export function home(ctx) {
             <b>${pct}%</b>
           </span>
           ${(port.chips || []).map(([k, label]) => `<span class="pf-chip">
-            <b>${Number.isFinite(x.r.f[k]) ? (/cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
+            <b>${Number.isFinite(x.r.f[k]) ? ((ind.measures || []).some(m => m.id === k && m.unit === 'pct') ? F.pct(x.r.f[k], 0) : /cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
               ? F.money(x.r.f[k]) : F.num(x.r.f[k])) : '—'}</b><span>${esc(label)}</span></span>`).join('')}
           <span class="pf-size">${fmtSize(x.size)}<span>${esc(port.sizeLabel || '')}</span></span>
           <span class="pf-flag">${x.flag
@@ -239,7 +239,13 @@ export function home(ctx) {
   const live0 = book.filter(x => !isSettled(x)), settled = book.filter(isSettled);
   const OPEN = 12, keep = new Set([...live0.filter(x => x.flag), ...live0].slice(0, Math.max(OPEN, live0.filter(x => x.flag).length)));
   const live = live0.filter(x => keep.has(x)), more = live0.filter(x => !keep.has(x));
-  const pctDone = Math.round(done / (total || 1) * 100);
+  /* The whole book's share is the headline figure itself wherever the page has one (seats filled, OEE, on time). Weighting
+     each unit's percent by its size gave a second answer beside the tile: 87% of seats against 85.9% (2026-12-22). */
+  const barKpi = q.kpiIds().find(id => id === { enrolled: 'fillRate', collect: 'collectRate', prime: 'primeCost', gm: 'grossMargin', margin: 'grossMargin' }[[port.bar].flat()[0]] || id === port.bar);
+  /* the rows are one month's work, so a figure the tile reads over a longer window names its month */
+  const barWords = barKpi && (v => v + (v === U.display(q.kpi(barKpi)) ? '' : ` in ${F.monthName(q.view.month, true)}`))(U.display(q.kpi(barKpi, 'month')));
+  const pooled = Array.isArray(port.bar) ? port.bar.map(k => rows.reduce((a, r) => a + (Number.isFinite(r.f[port.bar[0]]) && r.f[port.bar[1]] ? r.f[k] : 0), 0)) : null;
+  const pctDone = barKpi ? barWords : pooled && pooled[1] ? F.pct(pooled[0] / pooled[1] * 100, 1) : `${Math.round(done / (total || 1) * 100)}% by size`;
   return pageHead({ eyebrow: 'Operations', title: pageName(ind, 'ops-home', 'Operations'),
     answer: flagged.length
       ? `<b>${esc(flagged[0].name)}</b> is the one to look at: ${endSentence(flagged[0].why)}${flagged.length > 1 ? ` ${flagged.length - 1} other${flagged.length > 2 ? 's are' : ' is'} flagged.` : ''}`
@@ -256,7 +262,7 @@ export function home(ctx) {
     panel({
       col: 12, title: `Every ${esc(ind.unit.one)}`,
       note: `${countUnits(book.length, ind)} \u00b7 ${esc(port.sizeLabel || 'Total')} ${fmtSize(total)} \u00b7 ${
-        esc(port.barLabel || 'Progress')} ${pctDone}% by size. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
+        esc(port.barLabel || 'Progress')} ${pctDone}. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
         port.mark ? `, the tick is ${esc((port.markLabel || '').toLowerCase())}` : ''}${
         port.barNote ? `, ${esc(port.barNote)}` : ''}. Open any row for its arithmetic.`,
       body: `<div class="pf">${live.map(pfRow).join('')}</div>`,
@@ -299,7 +305,7 @@ function opsVerdict(ctx, rows, flagged) {
   const { q, s } = ctx;
   const ind = s.industry;
   const k = q.kpi(ind.headline.metric);
-  const lead = `${esc(ind.headline.label)} is <b>${U.display(k)}</b>`;
+  const lead = `${esc(F.inWindow(ind.headline.label, q.view.basis))} is <b>${U.display(k)}</b>`;
   if (!flagged.length) return `${lead}, and every ${esc(ind.unit.one)} is inside its band.`;
   const first = flagged[0];
   /* `why` is written as a clause and does not punctuate itself, so the next
@@ -375,7 +381,7 @@ export function flags(q, rows, ind) {
       const p = (f.pct || 0) / 100;
       const proj = p > 0.05 ? (f.cost || 0) / p : 0;
       if (proj && f.estCost && proj > f.estCost * 1.05) {
-        add('Overrun', 'bad', `projected to finish <b>${F.money(proj - f.estCost)}</b> over the estimate`,
+        add('Overrun', 'bad', `${p >= 0.995 ? 'finished' : 'projected to finish'} <b>${F.money(proj - f.estCost)}</b> over the estimate`,
           proj - f.estCost);
       } else if ((f.earned || 0) - (f.billed || 0) > (f.contract || 0) * 0.04) {
         add('Under-billed', 'warn', `<b>${F.money(f.earned - f.billed)}</b> of work is done and not invoiced`,
@@ -385,7 +391,7 @@ export function flags(q, rows, ind) {
       const fill = f.capacity ? f.enrolled / f.capacity : 1;
       if (fill < 0.7 || fill < 0.85) {
         add('Seats empty', fill < 0.7 ? 'bad' : 'warn',
-          `<b>${F.num(f.capacity - f.enrolled)}</b> seats open at
+          `<b>${F.num(f.capacity - f.enrolled)}</b> ${F.noun(f.capacity - f.enrolled, 'seat', 'seats')} open at
            <b>${F.pct(fill * 100, 0)}</b> full, worth
            <b>${F.money((f.capacity - f.enrolled) * (f.funding || 0))}</b> of funding`,
           (f.capacity - f.enrolled) * (f.funding || 0));
@@ -405,7 +411,7 @@ export function flags(q, rows, ind) {
       /* money left on the table: what was allowed and not collected */
       const leak = (f.rev || 0) * Math.max(0, 96 - (f.collect || 0)) / 100;
       if ((f.arDays || 0) > 50 || (f.collect || 100) < 92) {
-        add('Revenue cycle', 'bad', `<b>${F.num(f.arDays, 0)}</b> days in A/R and
+        add('Revenue cycle', 'bad', `<b>${F.num(f.arDays, 0)}</b> ${F.noun(f.arDays, 'day', 'days')} in A/R and
           <b>${F.pct(f.collect, 1)}</b> collected, about <b>${F.money(leak)}</b> short this month`, leak);
       } else if ((f.noShow || 0) > 9) {
         add('No-shows', 'warn', `<b>${F.pct(f.noShow, 1)}</b> of booked visits did not show, about
@@ -421,7 +427,7 @@ export function flags(q, rows, ind) {
       }
     } else if (ind.id === 'restaurants') {
       if (f.prime && f.prime > 65) {
-        add('Prime cost', 'bad', `prime cost of <b>${F.pct(f.prime)}</b>, food
+        add('Prime cost', 'bad', `prime cost of <b>${F.pct(f.prime)}</b> against a target of ${PRIME_TARGET}%, food
           <b>${F.pct(f.food)}</b> and labor <b>${F.pct(f.labor)}</b>`,
           (f.sales || 0) * (f.prime - 60) / 100);
       } else if (f.food && f.food > 34) {
@@ -436,7 +442,7 @@ export function flags(q, rows, ind) {
       if (f.oee && f.oee < 62) {
         const short = (f.rev || 0) * (62 - f.oee) / f.oee;   // what the line would have made at 62%
         add('Downtime', 'bad', `OEE of <b>${F.pct(f.oee)}</b>, with
-          <b>${F.num((f.hoursAvl || 0) - (f.hoursRun || 0), 0)}</b> hours lost, about
+          <b>${F.num((f.hoursAvl || 0) - (f.hoursRun || 0), 0)}</b> ${F.noun((f.hoursAvl || 0) - (f.hoursRun || 0), 'hour', 'hours')} lost, about
           <b>${F.money(short)}</b> of output short of a 62% month`, short);
       } else if (f.produced && f.scrap / f.produced > 0.04) {
         const over = (f.rev || 0) * (f.scrap / f.produced - 0.04);
@@ -462,6 +468,25 @@ export function flags(q, rows, ind) {
       }
     }
   }
+  /* what the job system holds (Procore): questions past due, a phase finishing behind its baseline,
+     change orders waiting on a decision. Ordered after the money findings, by how much is late. */
+  const today = new Date().toISOString().slice(0, 10);
+  for (const r of rows) {
+    const j = q.system && q.system(r.id);
+    if (!j) continue;
+    const add = (tag, kind, why, value = 0) => out.push({ id: r.id, name: r.name, owner: r.owner, tag, kind, why, value });
+    const late = (j.rfis || []).filter(x => /^(open|draft)/i.test(x.status) && x.due && x.due < today);
+    if (late.length) {
+      const oldest = late.map(x => x.due).sort()[0];
+      add('RFIs late', late.length > 3 ? 'bad' : 'warn', `<b>${late.length}</b> RFI${late.length > 1 ? 's' : ''} past due, the oldest since
+        <b>${esc(dayOf(oldest))}</b>`);
+    }
+    const slip = (j.tasks || []).filter(t => !t.done && !t.milestone && t.slip > 14).sort((a, b) => b.slip - a.slip)[0];
+    if (slip) add('Schedule', slip.slip > 60 ? 'bad' : 'warn', `<b>${esc(slip.name)}</b> finishing <b>${slip.slip}</b> ${F.noun(slip.slip, 'day', 'days')} behind its baseline`);
+    const waiting = (j.changeOrders || []).filter(c => /pending|draft|review/i.test(c.status));
+    const sum = waiting.reduce((t, c) => t + (c.total || 0), 0);
+    if (waiting.length) add('Change orders', 'warn', `<b>${waiting.length}</b> change order${waiting.length > 1 ? 's' : ''} waiting${sum ? `, <b>${F.money(sum)}</b>` : ''}`, sum);
+  }
   return out;
 }
 
@@ -470,7 +495,7 @@ export function flags(q, rows, ind) {
 export function units(ctx) {
   const { q, s } = ctx;
   const ind = s.industry;
-  const cols = COLUMNS[ind.id] || [];
+  const cols = (COLUMNS[ind.id] || []).filter(c => !(ind.online && ['Format', 'Sq ft', 'Per sq ft'].includes(c.name)));
   const rows = q.unitRows();
   const name = (ind.pages && ind.pages['ops-units'] && ind.pages['ops-units'].name) || ind.unit.collection;
 
@@ -565,7 +590,7 @@ export function units(ctx) {
       /* A school read by grade has no owner, no status worth a column and no
          grade column to repeat the row's own name (Matt: "im confused by the
          named under grades? what does that even mean"). */
-      note: ind.unitList ? ''
+      note: ind.unitList ? '' : ind.online ? 'Open any row for its arithmetic.'
         : `Owner is the ${esc((ind.unit.owner || 'manager').toLowerCase())} responsible. Open any row for its arithmetic.`,
       body: U.table({
         cols: ind.unitList ? [{ name: ind.unit.key, w: '22%' }, ...cols.filter(c => c.name !== 'Grades')]
@@ -658,7 +683,7 @@ function backlog(ctx) {
 
   return panel({
     col: 12, ico: 'clock', title: 'When each contract runs',
-    note: `Every open contract on one calendar. The pale bar is its schedule, the solid part is the work earned, and the line is ${esc(F.monthName(q.view.month, true))}.`,
+    note: `Every open contract on one calendar. The pale bar is its schedule, the solid part is ${ledgerless(s.industry) ? "its schedule's percent complete" : "the work earned"}, and the line is ${esc(F.monthName(q.view.month, true))}.`,
     /* ⛔ The axis, the today line and the bars must all measure from the SAME
        box. The first cut positioned the axis and the line against the whole
        row, which is wider than the bars' column by the name and percent
@@ -700,7 +725,7 @@ function backlog(ctx) {
     note: 'The open contracts by the work still to come, largest first.',
     body: C.hbars({ rows: remaining, fmt: v => F.money(v) }),
     foot: `At the last three months’ pace of ${F.money(burn)} a month, the backlog is
-      ${F.num(burn ? total / burn : 0, 1)} months of work.`,
+      ${F.plural(burn ? total / burn : 0, 'month', 'months', 1)} of work.`,
   }) + panel({
     col: 5, ico: 'target', title: 'Completion spread',
     note: 'Where the open contracts sit. A cluster near the end means revenue falls off unless the pipeline lands.',
@@ -720,9 +745,13 @@ backlog.answer = ctx => {
   const open = q.unitRows().filter(r => r.status !== 'Complete');
   const total = open.reduce((a, r) => a + (r.f.contract || 0) - (r.f.earned || 0), 0);
   const burn = q.factSum('rev', q.months.slice(-3)) / 3;
+  if (ledgerless(ctx.s.industry)) {
+    return `<b>${open.length}</b> open contracts worth <b>${F.money(total)}</b>, each on one calendar from its start to
+      its finish. What has been earned on them arrives when the ledger is connected.`;
+  }
   return `<b>${F.money(total)}</b> of contracted work is still to be earned across
     <b>${open.length}</b> open contracts, which at the current pace is
-    <b>${F.num(burn ? total / burn : 0, 1)} months</b> of revenue.`;
+    <b>${F.plural(burn ? total / burn : 0, 'month', 'months', 1)}</b> of revenue.`;
 };
 
 /* --- education: enrolment */
@@ -780,7 +809,7 @@ enrolment.answer = ctx => {
   const W = unitWords(ctx.s.industry);
   const e = q.factAt('enrolled'), c = q.factAt('capacity');
   const low = q.unitRows().filter(r => r.f.capacity && r.f.enrolled / r.f.capacity < 0.85);
-  return `<b>${F.num(e)}</b> of <b>${F.num(c)}</b> seats are filled.
+  return `<b>${F.num(e)}</b> of <b>${F.num(c)}</b> ${F.noun(c, 'seat', 'seats')} are filled.
     ${low.length ? `<b>${low.length}</b> ${low.length === 1 ? W.one + ' is' : W.many + ' are'} under 85%, worth
       <b>${F.money(low.reduce((a, r) => a + (r.f.capacity - r.f.enrolled) * (r.f.funding || 0), 0))}</b>
       of funding.` : `Every ${W.one} is above 85% full.`}`;
@@ -807,10 +836,10 @@ function tourism(ctx) {
       rows: rows.map(r => ({ group: r.groupNights, corp: r.corpNights })), keys: ['group', 'corp'],
       names: { group: 'Group', corp: 'Corporate' }, labels, fmt: v => F.num(v), height: 240,
     }),
-    foot: `<b>${F.num(sum('groupContracts') + sum('corpContracts'))}</b> contracts and <b>${F.num(nights)}</b> room nights in twelve months, worth <b>${F.money(sum('groupRevenue') + sum('corpRevenue'))}</b> in rooms revenue.`,
+    foot: `<b>${F.num(sum('groupContracts') + sum('corpContracts'))}</b> ${F.noun(sum('groupContracts') + sum('corpContracts'), 'contract', 'contracts')} and <b>${F.num(nights)}</b> room nights in twelve months, worth <b>${F.money(sum('groupRevenue') + sum('corpRevenue'))}</b> in rooms revenue.`,
   }) + panel({
     col: 5, title: 'Hotel occupancy', src: src(t.sources.hotels),
-    note: `${F.num(t.anchor.hotels)} hotels and ${F.num(t.anchor.rooms)} rooms. The line is short-term rentals.`,
+    note: `${F.plural(t.anchor.hotels, 'hotel', 'hotels')} and ${F.plural(t.anchor.rooms, 'room', 'rooms')}. The line is short-term rentals.`,
     body: C.line({
       series: [{ name: 'Hotels', values: rows.map(r => r.occupancy) },
         { name: 'Short-term rentals', values: rows.map(r => r.strOccupancy) }],
@@ -839,7 +868,7 @@ tourism.answer = ctx => {
   const rows = t.monthly.slice(-12);
   const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
   const occ = rows.reduce((a, r) => a + r.occupancy, 0) / Math.max(1, rows.length);
-  return `<b>${F.num(sum('groupContracts') + sum('corpContracts'))}</b> contracts booked
+  return `<b>${F.num(sum('groupContracts') + sum('corpContracts'))}</b> ${F.noun(sum('groupContracts') + sum('corpContracts'), 'contract', 'contracts')} booked
     <b>${F.num(sum('groupNights') + sum('corpNights'))}</b> room nights in twelve months, and hotels ran
     <b>${F.pct(occ, 1)}</b> full.`;
 };
@@ -858,11 +887,11 @@ function revenueCycle(ctx) {
   const months = q.months.slice(-18);
   return panel({
     col: 12, title: 'Collection rate by clinic',
-    note: `Collected against what payers allowed. The mark is the ${COLLECT_TARGET}% a well run practice holds.`,
+    note: `Collected against what insurers and patients owed. The mark is the ${COLLECT_TARGET}% a well run practice holds.`,
     body: C.hbars({
       rows: rows.map(r => ({
         name: r.short, value: r.f.collect || 0, mark: COLLECT_TARGET,
-        note: `${F.num(r.f.arDays, 0)} days in A/R`,
+        note: `${F.plural(r.f.arDays, 'day', 'days')} in A/R`,
         color: (r.f.collect || 0) < 92 ? 'var(--bad)' : ((r.f.collect || 0) < COLLECT_TARGET ? 'var(--warn)' : 'var(--good)'),
       })).sort((a, b) => a.value - b.value),
       fmt: v => F.pct(v, 1), max: 100,
@@ -890,36 +919,39 @@ revenueCycle.answer = ctx => {
   const { q } = ctx;
   const v = q.kpi('visits'), pv = q.kpi('perVisit'), cr = q.kpi('collectRate'), ar = q.kpi('arDays');
   const worst = q.unitRows().slice().sort((a, b) => (b.f.arDays || 0) - (a.f.arDays || 0))[0];
-  return `<b>${F.num(v.value)}</b> visits at <b>${F.exact(pv.value, 2)}</b> each, with
-    <b>${F.pct(cr.value, 1)}</b> collected and <b>${F.num(ar.value, 0)}</b> days in A/R.
+  return `<b>${F.num(v.value)}</b> ${F.noun(v.value, 'visit', 'visits')} at <b>${F.exact(pv.value, 2)}</b> each, with
+    <b>${F.pct(cr.value, 1)}</b> collected and <b>${F.num(ar.value, 0)}</b> ${F.noun(ar.value, 'day', 'days')} in A/R.
     <b>${esc(worst ? worst.name : '')}</b> is slowest to collect at
-    <b>${F.num(worst ? worst.f.arDays : 0, 0)}</b> days.`;
+    <b>${F.num(worst ? worst.f.arDays : 0, 0)}</b> ${F.noun(worst ? worst.f.arDays : 0, 'day', 'days')}.`;
 };
 
 /* --- retail: category and basket */
 function category(ctx) {
   const { q } = ctx;
   const rows = q.unitRows();
-  const months = q.months.slice(-18);
-  return panel({
+  const months = q.months.slice(-18), web = q.ind.online;
+  return (web ? panel({
+    col: 6, title: 'What sells', note: 'Net sales this month, by product line.',
+    body: C.hbars({ rows: rows.map(r => ({ name: r.short, value: r.f.sales, note: `${F.num(r.f.units)} sold` })).sort((a, b) => b.value - a.value), fmt: v => F.money(v) }),
+  }) : panel({
     col: 6, title: 'Sales per square foot',
-    note: 'Annualised, selling area only, so a flagship and a mall unit can be compared.',
+    note: 'A full year of sales, selling area only, so a flagship and a mall unit can be compared.',
     body: C.hbars({
       rows: rows.filter(r => r.f.sqft).map(r => ({
         name: r.short, value: r.f.sales * 12 / r.f.sqft, note: r.format,
       })).sort((a, b) => b.value - a.value),
       fmt: v => F.exact(v),
     }),
-  }) + panel({
+  })) + panel({
     col: 6, title: 'Traffic against conversion',
-    note: 'A store with traffic and no conversion is a different problem from one with neither.',
+    note: web ? 'A product people look at and do not buy is a different problem from one nobody sees.' : 'A store with traffic and no conversion is a different problem from one with neither.',
     body: C.scatter({
-      points: rows.filter(r => r.f.sqft).map(r => ({ name: r.name, x: r.f.traffic || 0, y: r.f.conv || 0 })),
-      xFmt: v => F.num(v), yFmt: v => F.pct(v, 0),
+      points: rows.filter(r => web || r.f.sqft).map(r => ({ name: r.name, x: r.f.traffic || 0, y: r.f.conv || 0 })),
+      xFmt: v => F.num(v), yFmt: v => F.pct(v, web ? 1 : 0),
       xLabel: 'Visitors', yLabel: 'Conversion', height: 290,
     }),
   }) + panel({
-    col: 12, title: 'Sales and margin together',
+    col: 12, title: web ? 'Sales, month by month' : 'Sales and margin together',
     body: C.line({
       series: [
         { name: 'Net sales', values: months.map(m => q.factSum('sales', [m])) },
@@ -932,10 +964,15 @@ function category(ctx) {
 category.answer = ctx => {
   const { q } = ctx;
   const sp = q.kpi('salesPerSqft'), bk = q.kpi('basket');
+  if (q.ind.online) {
+    const top = q.unitRows().slice().sort((a, b) => b.f.sales - a.f.sales)[0];
+    return `The average order is <b>${F.exact(bk.value, 2)}</b>. <b>${esc(top ? top.name : '')}</b> sells the most at
+      <b>${F.money(top ? top.f.sales : 0)}</b> this month.`;
+  }
   const rows = q.unitRows().filter(r => r.f.sqft);
   const best = rows.slice().sort((a, b) => (b.f.sales / b.f.sqft) - (a.f.sales / a.f.sqft))[0];
-  return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot on a
-    <b>${F.exact(bk.value, 2)}</b> basket. <b>${esc(best ? best.name : '')}</b> is the densest at
+  return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot, and the average sale is
+    <b>${F.exact(bk.value, 2)}</b>. <b>${esc(best ? best.name : '')}</b> is the densest at
     <b>${F.exact(best ? best.f.sales * 12 / best.f.sqft : 0)}</b>.`;
 };
 
@@ -991,7 +1028,7 @@ primeCost.answer = ctx => {
   const { q } = ctx;
   const pc = q.kpi('primeCost'), fc = q.kpi('foodCost'), lc = q.kpi('laborCost'), ck = q.kpi('avgCheck');
   const worst = q.unitRows().slice().sort((a, b) => (b.f.prime || 0) - (a.f.prime || 0))[0];
-  return `The group ran at <b>${F.pct(pc.value)}</b> prime cost, food <b>${F.pct(fc.value)}</b>
+  return `The group ran at <b>${F.pct(pc.value)}</b> prime cost against a target of ${PRIME_TARGET}%, food <b>${F.pct(fc.value)}</b>
     and labor <b>${F.pct(lc.value)}</b>, on a <b>${F.exact(ck.value, 2)}</b> average check.
     <b>${esc(worst ? worst.name : '')}</b> is the heaviest at
     <b>${F.pct(worst ? worst.f.prime : 0)}</b> this month.`;
@@ -1040,7 +1077,7 @@ throughput.answer = ctx => {
   return `The lines ran at <b>${F.pct(o.value)}</b> effectiveness with
     <b>${F.pct(sc.value)}</b> scrap. <b>${esc(worst ? worst.name : '')}</b> is the constraint at
     <b>${F.pct(worst ? worst.f.oee : 0)}</b>, which is
-    <b>${F.num(worst ? (worst.f.hoursAvl - worst.f.hoursRun) : 0, 0)}</b> hours lost in the month.`;
+    <b>${F.num(worst ? (worst.f.hoursAvl - worst.f.hoursRun) : 0, 0)}</b> ${F.noun(worst ? (worst.f.hoursAvl - worst.f.hoursRun) : 0, 'hour', 'hours')} lost in the month.`;
 };
 
 /* --- logistics: lanes and service */
@@ -1058,7 +1095,7 @@ function lanes(ctx) {
   }
   const laneRows = Object.entries(byLane).map(([name, v]) => ({
     name, value: v.miles ? v.rev / v.miles : 0,
-    note: `${F.num(v.loads)} loads`,
+    note: `${F.plural(v.loads, 'load', 'loads')}`,
     color: (v.miles ? v.rev / v.miles : 0) < 2.1 ? 'var(--warn)' : 'var(--accent)',
   })).sort((a, b) => b.value - a.value);
 
@@ -1170,7 +1207,7 @@ retention.answer = ctx => {
   const nrr = q.kpi('nrr'), arr = q.kpi('arr'), cac = q.kpi('cacPayback');
   const year = cohortRows(q).find(r => Number.isFinite(r.values[11]));
   return `ARR of <b>${F.money(arr.value)}</b> at <b>${F.pct(nrr.value, 0)}</b> net retention.
-    A customer pays back its acquisition cost in <b>${F.num(cac.value, 1)} months</b>.
+    A customer pays back its acquisition cost in <b>${F.plural(cac.value, 'month', 'months', 1)}</b>.
     ${year ? `Customers who signed a year ago still pay <b>${F.pct(year.values[11], 0)}</b> of what they signed.` : ''}`;
 };
 
@@ -1216,7 +1253,8 @@ export function detail(ctx) {
     /* A named company's project carries what its announcement said and nothing drawn on top:
        no "invested to date", no month by month, since those would be invented against a real
        name (OneSpartanburg, 2026-12-07). */
-    (u.published ? panel({
+    (!ledgerless(ind) ? '' : jobSystem(q, u)) +
+    (ledgerless(ind) ? '' : u.published ? panel({
       col: 12, title: 'What was announced',
       note: verdictText.body || '',
       body: M.facts(measures.filter(m => Number.isFinite(f[m.id]) && f[m.id]).map(m => ({ k: m.name, v: fmtOf(m)(f[m.id]) }))),
@@ -1232,7 +1270,7 @@ export function detail(ctx) {
       })),
     })) +
 
-    (u.published ? '' : panel({
+    (u.published || ledgerless(ind) ? '' : panel({
       col: 12, title: 'Eighteen months',
       note: 'Every measure this ' + esc(ind.unit.one) + ' carries, on its own scale.',
       body: C.multiples({
@@ -1245,7 +1283,7 @@ export function detail(ctx) {
       }),
     })) +
 
-    panel({
+    (ledgerless(ind) ? '' : panel({
       col: 12, title: `Against the other ${esc(ind.unit.many)}`,
       note: (() => {
         const all = q.unitRows().map(r => r.f[RK] || 0).sort((a, b) => b - a);
@@ -1259,7 +1297,89 @@ export function detail(ctx) {
           .sort((a, b) => b.value - a.value),
         fmt: v => F.money(v) }),
       foldLabel: `See every ${ind.unit.one} beside it`,
-    }) + `</div>`;
+    })) + (!ledgerless(ind) ? jobSystem(q, u) : '') + `</div>`;
+}
+
+/* A construction client whose ledger is not connected yet: the job system (Procore) sends the job's
+   contract and schedule, and nothing that says what has been earned or spent. */
+function ledgerless(ind) { return ind.id === 'construction' && !ind.measures.some(m => m.id === 'earned'); }
+
+const TODAY = () => new Date().toISOString().slice(0, 10);
+const isOpenRfi = r => /^(open|draft)/i.test(r.status);
+const dayOf = d => d ? F.monthName(d.slice(0, 7), true).replace(/^(\w+)/, '$1 ' + Number(d.slice(8, 10)) + ',') : '';
+
+function jobVerdict(q, u, f) {
+  const j = q.system(u.id) || {};
+  const open = (j.rfis || []).filter(isOpenRfi), late = open.filter(r => r.due && r.due < TODAY());
+  const slip = (j.tasks || []).filter(t => !t.done && !t.milestone && t.slip > 0).sort((a, b) => b.slip - a.slip)[0];
+  const title = slip
+    ? `${esc(u.name)}'s furthest slip is <b>${esc(slip.name)}</b>, <b>${slip.slip}</b> ${F.noun(slip.slip, 'day', 'days')} behind its baseline.`
+    : (j.tasks || []).length ? `${esc(u.name)} is on or ahead of its baseline schedule.`
+      : `${esc(u.name)}${f.contract ? ` carries a <b>${F.money(f.contract)}</b> contract` : ' has no schedule in Procore yet'}.`;
+  const body = [open.length ? `<b>${open.length}</b> RFI${open.length > 1 ? 's are' : ' is'} open${late.length ? `, <b>${late.length}</b> past due` : ', none past due'}.` : 'No RFIs are open.',
+    f.contract ? `The contract stands at <b>${F.money(f.contract)}</b>${j.approvedCOs ? `, including <b>${F.money(j.approvedCOs)}</b> of approved change orders` : ''}.` : ''].join(' ');
+  return { title, body };
+}
+
+/* Everything the job system holds for one job, joined by code: schedule, open questions, changes,
+   subcontracts, the team and the photos. Earned, billed and cost wait for the ledger. */
+function jobSystem(q, u) {
+  const j = q.system(u.id);
+  if (!j) return '';
+  const src = j.source === 'procore' ? 'Procore' : j.source;
+  const today = TODAY();
+  const T = (cols, rows, none, cap = 12) => rows.length
+    ? U.table({ cols, rows: rows.slice(0, cap) }) + (rows.length > cap ? M.details(`${rows.length - cap} more`, U.table({ cols, rows: rows.slice(cap) })) : '')
+    : `<p class="cm-quiet">${esc(none)}</p>`;
+  const P = (o) => panel({ src, ...o });
+  const out = [];
+
+  const tasks = (j.tasks || []).filter(t => !t.milestone && t.start && t.finish);
+  if (tasks.length) {
+    const lo = tasks.reduce((m, t) => t.start < m ? t.start : m, '9999'), hi = tasks.reduce((m, t) => t.finish > m ? t.finish : m, '0000');
+    const span = Math.max(1, (Date.parse(hi) - Date.parse(lo)) / 864e5);
+    const x = d => Math.max(0, Math.min(100, (Date.parse(d) - Date.parse(lo)) / 864e5 / span * 100));
+    const now = today >= lo && today <= hi ? `<span class="js-now" style="left:${x(today)}%"></span>` : '';
+    out.push(P({ col: 12, title: 'Schedule', note: 'Each phase from start to finish, filled to its percent complete. The line is today.',
+      body: `<div class="js-gantt">${tasks.slice(0, 18).map(t => `<div class="js-t">
+        <span class="js-n">${esc(t.name)}<small>${esc(dayOf(t.finish))}${t.done ? ' · done' : t.slip > 0 ? ` · <b class="bad">${F.plural(t.slip, 'day', 'days')} late</b>` : ''}</small></span>
+        <span class="js-bar"><i style="left:${x(t.start)}%;width:${Math.max(1, x(t.finish) - x(t.start))}%"><b style="width:${Math.min(100, t.pct)}%"></b></i>${now}</span>
+        <span class="js-p">${F.pct(t.pct, 0)}</span></div>`).join('')}</div>` }));
+  }
+
+  const rfis = (j.rfis || []).filter(isOpenRfi).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')));
+  out.push(P({ col: 6, title: 'Open RFIs', note: rfis.length ? `${rfis.filter(r => r.due && r.due < today).length} past due` : '',
+    body: T([{ name: '#' }, { name: 'Question' }, { name: 'With' }, { name: 'Due', n: true }],
+      rfis.map(r => ({ cells: [esc(r.number), esc(r.subject), esc((r.court || []).join(', ')),
+        r.due ? (r.due < today ? U.statusTag(dayOf(r.due), 'bad') : esc(dayOf(r.due))) : ''] })), 'No open RFIs.') }));
+
+  const changes = (j.changeEvents || []).filter(c => /^(open|pending)/i.test(c.status)).map(c => ({ ...c, kind: 'Change event' }))
+    .concat((j.changeOrders || []).filter(c => /pending|draft|review/i.test(c.status)).map(c => ({ ...c, kind: 'Change order' })));
+  out.push(P({ col: 6, title: 'Changes waiting', note: j.approvedCOs ? `${F.money(j.approvedCOs)} of change orders approved to date` : '',
+    body: T([{ name: '#' }, { name: 'Change' }, { name: 'Kind' }, { name: 'Amount', n: true }],
+      changes.map(c => ({ cells: [esc(c.number), esc(c.title), esc(c.kind), c.total ? F.money(c.total) : ''] })), 'No changes waiting.') }));
+
+  const subs = (j.submittals || []).filter(s => !s.closed);
+  out.push(P({ col: 6, title: 'Open submittals',
+    body: T([{ name: '#' }, { name: 'Submittal' }, { name: 'Status' }],
+      subs.map(s => ({ cells: [esc(s.number), esc(s.title), esc(s.status)] })), 'No open submittals.') }));
+
+  const team = j.team || [];
+  out.push(P({ col: 6, title: 'The team', note: 'By their role on this job in Procore.',
+    body: team.length ? M.facts(team.slice(0, 12).map(t => ({ k: t.role, v: esc(t.name) + (t.company && !/true north/i.test(t.company) ? `<small>${esc(t.company)}</small>` : '') })))
+      : '<p class="cm-quiet">No roles set on this job.</p>' }));
+
+  const comm = (j.commitments || []).filter(c => !/void|terminated/i.test(c.status)).sort((a, b) => b.total - a.total);
+  const committed = comm.reduce((t, c) => t + c.total, 0);
+  if (comm.length) out.push(P({ col: 12, title: 'Subcontracts and purchase orders',
+    note: `<b>${F.money(committed)}</b> committed to ${new Set(comm.map(c => c.vendor)).size} companies`,
+    body: T([{ name: '#' }, { name: 'Scope' }, { name: 'With' }, { name: 'Status' }, { name: 'Amount', n: true }],
+      comm.map(c => ({ cells: [esc(c.number), esc(c.title), esc(c.vendor), esc(c.status), F.money(c.total)] })), '', 10) }));
+
+  if ((j.photos || []).length) out.push(P({ col: 12, title: 'Photos', note: 'The newest albums, each with its cover.',
+    body: `<div class="js-albums">${j.photos.map(a => `<figure><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(a.src)}">
+      <figcaption>${esc(a.album)}<small>${F.num(a.count)} photos · ${esc(dayOf(a.updated))}</small></figcaption></figure>`).join('')}</div>` }));
+  return out.join('');
 }
 
 /* The chain from the top line to what is left, per industry. Every step is a
@@ -1372,7 +1492,7 @@ function chainNote(u, f, ind) {
       return `Clinical cost is providers, staff and supplies at the group’s rate. Rent and
         the billing office sit in overhead, above this line.`;
     case 'retail':
-      return `Before store payroll and occupancy, which sit in overhead rather than on the store.`;
+      return ind.online ? `Before marketing, packing and shipping, which sit in overhead rather than on the product.` : `Before store payroll and occupancy, which sit in overhead rather than on the store.`;
     case 'restaurants':
       return `Prime cost only. Rent, utilities and the support office sit in overhead, above this line.`;
     case 'industrial':
@@ -1389,12 +1509,13 @@ function unitVerdict(q, u, f, ind) {
   const name = esc(u.name);
   switch (ind.id) {
     case 'construction': {
+      if (!ind.measures.some(m => m.id === 'earned')) return jobVerdict(q, u, f);
       const p = (f.pct || 0) / 100;
       const proj = p > 0.05 ? (f.cost || 0) / p : (f.estCost || 0);
       const v = proj - (f.estCost || 0);
       const ou = (f.billed || 0) - (f.earned || 0);
       return {
-        title: `${name} is <b>${F.pct(f.pct, 0)}</b> complete and projected to finish
+        title: `${name} is <b>${F.pct(f.pct, 0)}</b> complete and ${p >= 0.995 ? 'finished' : 'projected to finish'}
           <b>${F.money(Math.abs(v))}</b> ${v > 0 ? 'over' : 'under'} its estimate.`,
         body: `Of a <b>${F.money(f.contract)}</b> contract, <b>${F.money(f.earned)}</b> has been earned and
           <b>${F.money(f.billed)}</b> invoiced, so billing is
@@ -1403,40 +1524,40 @@ function unitVerdict(q, u, f, ind) {
     }
     case 'education':
       return {
-        title: `${name} has <b>${F.num(f.enrolled)}</b> of <b>${F.num(f.capacity)}</b> seats filled.`,
+        title: `${name} has <b>${F.num(f.enrolled)}</b> of <b>${F.num(f.capacity)}</b> ${F.noun(f.capacity, 'seat', 'seats')} filled.`,
         body: `Funding runs <b>${F.exact(f.funding)}</b> a student against
           <b>${F.exact(f.costPer)}</b> of cost, with
           <b>${F.num(f.staff, 1)}</b> staff, or one for every
-          <b>${F.num(f.staff ? f.enrolled / f.staff : 0, 1)}</b> students.`,
+          <b>${F.num(f.staff ? f.enrolled / f.staff : 0, 1)}</b> ${F.noun(f.staff ? f.enrolled / f.staff : 0, 'student', 'students')}.`,
       };
     case 'econdev':
       return {
         title: `${name} is a <b>${F.money(f.capex)}</b> ${esc((u.kind || u.type || '').toLowerCase())} project with
-          <b>${F.num(f.jobs)}</b> jobs committed.`,
+          <b>${F.num(f.jobs)}</b> ${F.noun(f.jobs, 'job', 'jobs')} committed.`,
         /* A named company's wages and hires are not drawn (they are its own to report). */
         body: `<b>${esc(u.status || '')}</b>${f.sqft ? `, <b>${F.num(f.sqft)}</b> square feet` : ''}${f.wage ? `, at an average wage of
-          <b>${F.exact(f.wage)}</b>` : ''}${f.retained ? `, keeping <b>${F.num(f.retained)}</b> jobs already here` : ''}.
+          <b>${F.exact(f.wage)}</b>` : ''}${f.retained ? `, keeping <b>${F.num(f.retained)}</b> ${F.noun(f.retained, 'job', 'jobs')} already here` : ''}.
           ${f.hired == null ? '' : f.hired ? `<b>${F.num(f.hired)}</b> of the new jobs are filled.` : 'Hiring has not started.'}${u.note ? ` ${esc(u.note)}` : ''}`,
       };
     case 'healthcare':
       return {
-        title: `${name} saw <b>${F.num(f.visits)}</b> patients and collected
-          <b>${F.pct(f.collect, 1)}</b> of what payers allowed.`,
+        title: `${name} saw <b>${F.num(f.visits)}</b> ${F.noun(f.visits, 'patient', 'patients')} and collected
+          <b>${F.pct(f.collect, 1)}</b> of what insurers and patients owed.`,
         body: `<b>${F.exact(f.perVisit, 2)}</b> a visit across <b>${F.num(f.providers, 1)}</b>
           providers, with <b>${F.pct(f.noShow, 1)}</b> of bookings not showing and
-          <b>${F.num(f.arDays, 0)}</b> days in A/R.`,
+          <b>${F.num(f.arDays, 0)}</b> ${F.noun(f.arDays, 'day', 'days')} in A/R.`,
       };
     case 'retail':
       return {
         title: `${name} sold <b>${F.money(f.sales)}</b> at <b>${F.pct(f.margin)}</b> margin.`,
         body: f.sqft
-          ? `That is <b>${F.exact(f.sales * 12 / f.sqft)}</b> per square foot annualised, from
+          ? `That is <b>${F.exact(f.sales * 12 / f.sqft)}</b> per square foot over a full year, from
              <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`
-          : `Online, so there is no selling area to divide by.`,
+          : `<b>${F.num(f.units)}</b> sold, from <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`,
       };
     case 'restaurants':
       return {
-        title: `${name} sold <b>${F.money(f.sales)}</b> at <b>${F.pct(f.prime)}</b> prime cost.`,
+        title: `${name} sold <b>${F.money(f.sales)}</b> at <b>${F.pct(f.prime)}</b> prime cost, against a target of ${PRIME_TARGET}%.`,
         body: `<b>${F.num(f.covers)}</b> covers at an average check of <b>${F.exact(f.check, 2)}</b>,
           ${f.seats ? `turning each seat <b>${F.num(f.turns, 1)}</b> times a day, ` : ''}with
           <b>${F.exact(f.splh, 2)}</b> of sales for every labor hour.`,
@@ -1444,7 +1565,7 @@ function unitVerdict(q, u, f, ind) {
     case 'industrial':
       return {
         title: `${name} ran at <b>${F.pct(f.oee)}</b> and made each unit for <b>${F.exact(f.cpu, 2)}</b>.`,
-        body: `<b>${F.num(f.produced)}</b> units produced, <b>${F.num(f.scrap)}</b> scrapped
+        body: `<b>${F.num(f.produced)}</b> ${F.noun(f.produced, 'unit', 'units')} produced, <b>${F.num(f.scrap)}</b> scrapped
           (<b>${F.pct(f.produced ? f.scrap / f.produced * 100 : 0, 1)}</b>), over
           <b>${F.num(f.hoursRun, 0)}</b> of <b>${F.num(f.hoursAvl, 0)}</b> available hours.`,
       };
@@ -1454,7 +1575,7 @@ function unitVerdict(q, u, f, ind) {
       return {
         title: `${name} earned <b>${F.exact(rpm, 2)}</b> a mile and spent
           <b>${F.exact(cpm, 2)}</b> on fuel and maintenance.`,
-        body: `<b>${F.num(f.loads)}</b> loads over <b>${F.num(f.miles)}</b> miles,
+        body: `<b>${F.num(f.loads)}</b> ${F.noun(f.loads, 'load', 'loads')} over <b>${F.num(f.miles)}</b> miles,
           <b>${F.pct(f.deadhead, 1)}</b> of them empty, <b>${F.pct(f.onTime, 1)}</b> delivered on time.`,
       };
     }
@@ -1569,7 +1690,7 @@ export function grid(ctx) {
         body: hm(rows.slice(0, CAP)),
         fold: rows.length > CAP ? hm(rows.slice(CAP)) : '',
         foldLabel: `${rows.length - CAP} more ${esc(ind.unit.many)}`,
-        foot: `${countUnits(rows.length, ind)} over ${months.length} months to
+        foot: `${countUnits(rows.length, ind)} over ${F.plural(months.length, 'month', 'months')} to
           ${esc(F.monthName(months[months.length - 1], true))},
           ${F.num(rows.length * months.length)} readings.`,
       });
@@ -1807,7 +1928,7 @@ export function people(ctx) {
     answer: owners.length === 1
       ? `<b>${esc(most.name)}</b> carries <b>${countUnits(rows.length, ind)}</b> and
       <b>${F.money(totalRev)}</b>, at <b>${F.pct(houseGm)}</b> margin.`
-      : `<b>${owners.length}</b> people carry <b>${rows.length}</b> ${unitN} and
+      : `<b>${owners.length}</b> ${F.noun(owners.length, 'person', 'people')} carry <b>${rows.length}</b> ${unitN} and
       <b>${F.money(totalRev)}</b> between them, at <b>${F.pct(houseGm)}</b> margin.
       <b>${esc(most.name)}</b> carries the most at <b>${F.money(most.rev)}</b>, which is
       <b>${F.ratio(least.rev ? most.rev / least.rev : 0)}</b> what ${esc(least.name)} carries.
@@ -2010,7 +2131,7 @@ function edOverview(ctx) {
       body: edFig(F.num(imp), 'ad impressions', chip(imp, impWas))
         + C.bars({ values: last.map(r => r.pageViews), labels, fmt: v => F.num(v), height: 150 }) }) +
     (s.industry.focus === 'tourism' ? salesPipeCard(ctx, go) : panel({ col: 6, title: 'Development projects', src: SRC, right: go('ops-units'),
-      body: edFig(F.money(capex), `invested across ${live.length} announced and active projects, ${F.num(jobs)} jobs`)
+      body: edFig(F.money(capex), `invested across ${live.length} announced and active projects, ${F.plural(jobs, 'job', 'jobs')}`)
         + `<div class="ed-list">${top.map(r => `<div class="ed-row" data-click="unit:${esc(r.id)}" tabindex="0">
             <span><b>${esc(r.name)}</b><em>${esc(r.status)}</em></span><span>${F.money(r.f.capex)}</span></div>`).join('')}</div>` })) +
     `</div>`;
@@ -2049,14 +2170,14 @@ function bizOverview(ctx) {
       <b>${live.length}</b> announced and active projects, with <b>${F.num(att + ret)}</b> companies worked in twelve months.` }) +
     `<div class="cm-ops-grid">` +
     panel({ col: 6, title: 'Development projects', src: SRC, right: go('ops-units'),
-      body: edFig(F.money(capex), `invested, ${F.num(jobs)} jobs committed`)
+      body: edFig(F.money(capex), `invested, ${F.plural(jobs, 'job', 'jobs')} committed`)
         + `<div class="ed-list">${top.map(r => `<div class="ed-row" data-click="unit:${esc(r.id)}" tabindex="0">
             <span><b>${esc(r.name)}</b><em>${esc(r.status)}</em></span><span>${F.money(r.f.capex)}</span></div>`).join('')}</div>` }) +
     panel({ col: 6, title: 'Attraction & recruitment', src: SRC, right: go('ops-units'),
       body: edFig(F.num(att), 'new companies worked in twelve months', chip(att, tsum(prev, 'attraction')))
         + C.bars({ values: last.map(r => r.attraction), labels, fmt: v => F.num(v), height: 150 }) }) +
     panel({ col: 6, title: 'Retention & expansion', src: SRC, right: go('ops-units'),
-      body: edFig(F.num(ret), `existing businesses worked, ${F.num(retained)} jobs kept here`, chip(ret, tsum(prev, 'retention')))
+      body: edFig(F.num(ret), `existing businesses worked, ${F.plural(retained, 'job', 'jobs')} kept here`, chip(ret, tsum(prev, 'retention')))
         + C.bars({ values: last.map(r => r.retention), labels, fmt: v => F.num(v), height: 150 }) }) +
     panel({ col: 6, title: 'Events & programs', src: srcNames(ctx.cfg, pr.sources.events), right: go('ops-events'),
       body: edFig(F.num(ppl), `people at ${F.num(evs)} events`, chip(ppl, tsum(prev, 'attendees')))
@@ -2140,7 +2261,7 @@ export function hotels(ctx) {
       col: 12, title: 'Occupancy, month by month', src: srcNames(cfg, [...t.sources.hotels, ...t.sources.rentals]),
       note: 'Hotels from STR, short-term rentals from AirDNA.',
       aside: M.facts([
-        { k: 'Hotels', v: F.num(a.hotels), hl: true, sub: `${F.num(a.rooms)} rooms` },
+        { k: 'Hotels', v: F.num(a.hotels), hl: true, sub: `${F.plural(a.rooms, 'room', 'rooms')}` },
         { k: 'Hotel room revenue', v: F.money(a.hotelRevenue), sub: `${esc(a.year)}, STR` },
         { k: 'Short-term rentals', v: F.num(a.strListings), sub: `active listings at ${F.exact(a.strAdr, 2)} a night` },
       ]),

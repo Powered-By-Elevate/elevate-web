@@ -6,10 +6,37 @@
    persists to this browser and exports as a JSON file, which is the file a
    real deployment is built from. That is the CMS: one object, one apply(). */
 
-import { brandVars } from './color.js?v=817eb67c96';
-import * as Safe from './safe.js?v=817eb67c96';
+import { brandVars } from './color.js?v=d33d7d47ef';
+import { set as setTide } from './tide.js?v=d33d7d47ef';
+import { set as setCompass } from './compass.js?v=d33d7d47ef';
+import { set as setParts } from './parts.js?v=d33d7d47ef';
+import { set as setCamera } from './camera.js?v=d33d7d47ef';
+import * as Safe from './safe.js?v=d33d7d47ef';
+
+
+/* ⚖️ Brand charms (Matt, 2026-12-10: "using planes and brand specific little niche details goes a long way.
+   when you hover and little movements or little icons in places you dont expect when hovering ... turtles on
+   my mom's stuff. a little camera on mal's stuff. a little hard hat on TNC stuff"). One small white glyph per
+   charm, used as a mask or a picture by modern.css wherever a hover has room for a wink. */
+const glyph = d => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 34" fill="#fff" fill-rule="evenodd">${d}</svg>`);
+export const CHARM = {
+  plane: glyph('<path d="M3 18 30 14c8-1 14 1 14 3s-6 3-14 3l-10 1-8 9H8l5-9-7-1-3 4H1l1-6Z"/><path d="M20 14 14 4h4l10 9Z"/>'),
+  turtle: glyph('<path d="M7 23C7 9 31 5 37 21l-1 2Z"/><circle cx="41" cy="18" r="4.4"/><rect x="11" y="22" width="6" height="8" rx="3"/><rect x="27" y="22" width="6" height="8" rx="3"/><path d="M8 21 2 23l6 2Z"/>'),
+  camera: glyph('<path d="M8 9h8l3-5h10l3 5h8a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4Zm16 3.500a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/>'),
+  hardhat: glyph('<path d="M8 23C8 12 14 7 21 6v10h6V6c7 1 13 6 13 17Z"/><rect x="3" y="24" width="42" height="6" rx="3"/>'),
+};
 
 const KEY = 'hub.settings.v2';
+
+/* The modern look is every Hub's look unless its brand names another (Matt, 2026-12-10: "Make it live").
+   `?look=classic` shows the look before it, for that tab only, and `?look=modern` puts it back. */
+function previewLook() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('look')) sessionStorage.setItem('hub.look', q.get('look') === 'classic' ? 'classic' : 'modern');
+    return sessionStorage.getItem('hub.look') === 'classic' ? '' : 'modern';
+  } catch (err) { return 'modern'; }
+}
 
 export const SERIES_FALLBACK = {
   light: ['#2B7CC4', '#B87D0C', '#0093A1', '#8B5CD6', '#C2408B', '#A2551F'],
@@ -62,6 +89,11 @@ export class Settings {
         logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
         hero: brand.hero || null,
         series: brand.series || null,
+        rider: !!brand.rider,                 /* the charm on line charts: off unless the brand asks */
+        charm: brand.charm || '',             /* plane, turtle, camera or hardhat: a small detail that turns up on hover */
+        motif: brand.motif || null,
+        layers: brand.layers || null,         /* the mark's moving parts, for a scene that moves them one by one */
+        scene: brand.scene || '',             /* the motion that belongs to the mark: '' flies it in formation, 'compass' settles it like a needle */           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
       theme: 'light',
@@ -96,10 +128,15 @@ export class Settings {
         const saved = JSON.parse(raw);
         /* storage is shared by every page on this host and by whoever used this browser
            last, so what comes back is checked like any other outside input (safe.js) */
+        /* a client's Hub moved to another industry keeps what this browser saved for it (people, tab, theme) */
+        if (saved && this.tenant && !this.cfg.industries.industries.some(i => i.id === saved.industry)) saved.industry = this.cfg.industries.industries[0].id;
         if (saved && saved.industry) this.data = Safe.settings(saved, this.defaults(saved.industry), this.cfg);
         /* a client's own Hub takes its product name from its build, not from what this browser
            saved on an earlier visit: a rename has to reach the people who already use it */
         if (this.tenant) this.data.productName = this.cfg.product.product.name;
+        /* the brand is the build's, never a browser's: one recolored while settings still offered it goes back */
+        const own = this.defaults(this.data.industry);
+        this.data.brand = own.brand; this.data.company = own.company;
       }
     } catch (err) {
       /* a private window, cleared site data, or a blocked store: carry on with
@@ -143,6 +180,20 @@ export class Settings {
   on(fn) { this.listeners.push(fn); return this; }
   emit() { for (const fn of this.listeners) fn(this.data); }
 
+  /* what the next load paints with before it has read anything (boot.js, the portal's door) */
+  keepPaint(root, p, tab) {
+    try {
+      /* the page's real ground, which a look's stylesheet may set: read it with the boot hold
+         lifted for this one reading (no frame is painted in between) */
+      const held = root.hasAttribute('data-boot');
+      if (held) root.removeAttribute('data-boot');
+      const bg = getComputedStyle(document.body).backgroundColor;
+      if (held) root.setAttribute('data-boot', '');
+      localStorage.setItem('hub.paint', JSON.stringify({ bg, ring: p.accent, title: document.title,
+        icon: tab && tab.href.length < 60000 ? tab.href : '' }));
+    } catch (err) { /* blocked store: the next load paints the house grey */ }
+  }
+
   /* --------------------------------------------------------------- apply */
 
   /* `brand` is only ever passed by the Elevate console, which wears the house
@@ -154,7 +205,39 @@ export class Settings {
     const root = document.documentElement;
     const p = brand.palette;
     root.dataset.theme = d.theme;
-    root.dataset.look = brand.look || '';
+    root.dataset.look = brand.look || previewLook();
+    if (brand.type.caps) root.dataset.caps = '1'; else delete root.dataset.caps;
+    /* ⚖️ A charm is the brand's own artwork or it is nothing (Matt, 2026-12-11, of the drawn turtle, hard hat and
+       camera: "it looked bad ... something that looked a little less than"). The plane works because it is the
+       agency's own mark (brand.motif) with a job on the page. A glyph we drew to stand in for a company is clip
+       art, so a brand with no mark of its own gets no charm, whatever its settings say. */
+    if (brand.charm && brand.motif) { root.dataset.charm = brand.charm; root.style.setProperty('--charm', `url("${brand.motif}")`); }
+    else { delete root.dataset.charm; root.style.removeProperty('--charm'); }
+    /* ⚖️ Matt, 2026-12-11: the trinket on line charts and the marks afloat in the page band are one brand's own
+       (the agency they were made for). Every other brand keeps the quiet details (the badge that turns over,
+       the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
+    if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
+    /* the camera is drawn, not traced: it needs no motif, only the brand's own mark for the print it develops */
+    const cam = brand.scene === 'camera' && brand.logo ? brand.logo : '';
+    setCamera(cam);
+    if ((brand.motif && brand.scene) || cam) root.dataset.scene = brand.scene; else delete root.dataset.scene;
+    const lk = brand.layers && brand.layers.kind;
+    const kind = lk === 'compass' ? 'compass' : lk === 'parts' ? brand.layers.play : 'tide';
+    const L = brand.motif && brand.layers && brand.scene === kind ? brand.layers : null;
+    setCompass(kind === 'compass' ? L : null);
+    setTide(kind === 'tide' ? L : null);
+    setParts(lk === 'parts' ? L : null);
+    if (L && lk === 'parts') root.dataset.mark = L.box[0] / L.box[1] > 1.4 ? 'wide' : '1'; else delete root.dataset.mark;   /* the stylesheets seat every such mark the same way */
+    if (L || cam) { root.dataset.layers = '1';
+    } else delete root.dataset.layers;
+    if (cam && !brand.motif) { root.dataset.motif = '1'; root.style.removeProperty('--motif'); }
+    else if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
+    /* a client's page was written before this look existed and does not name its stylesheet */
+    if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet';
+      l.href = new URL('../modern.css', import.meta.url).href + (new URL(import.meta.url).search || '');
+      document.head.appendChild(l);
+    }
     root.style.setProperty('--accent', p.accent);
     root.style.setProperty('--accent-deep', p.accentDeep);
     root.style.setProperty('--accent-lift', p.accentLift);
@@ -211,11 +294,12 @@ export class Settings {
           x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0, 0, 64, 64, 13); x.fill();
           const k = Math.min(52 / im.width, 52 / im.height);
           x.drawImage(im, (64 - im.width * k) / 2, (64 - im.height * k) / 2, im.width * k, im.height * k);
-          try { tab.href = c.toDataURL('image/png'); } catch (e) { /* a logo from another host: keep the monogram */ }
+          try { tab.href = c.toDataURL('image/png'); this.keepPaint(root, p, tab); } catch (e) { /* a logo from another host: keep the monogram */ }
         };
         im.src = logo;
       }
     }
+    this.keepPaint(root, p, tab);
     this.fonts(brand.type.google);
     return this;
   }
@@ -277,7 +361,21 @@ export class Settings {
 
   roleById(id) { return this.data.roles.find(r => r.id === id); }
 
-  isOn(connectorId) { return !!this.data.connectors[connectorId]; }
+  /* On a client's own Hub, software the portal connects by itself counts as on only when the portal says it is
+     connected, everywhere a page asks (AG, 2026-12-15: the header was filtered and the Documents line, the card
+     headers and Start here were not). Before the portal's answer lands, the settings decide as they always did. */
+  isOn(connectorId) {
+    const f = this.tenant && this.tenant.connect && this.tenant.connect.flows;
+    if (f && f[connectorId] && this.live) return !!this.live[connectorId];
+    return !!this.data.connectors[connectorId] && !this.waiting(connectorId);
+  }
+
+  /* software the client uses, set aside under My connectors before it sends anything: the shell is
+     built for it, and its pages fill once it is connected (Matt, 2026-12-08) */
+  waiting(connectorId) {
+    const w = this.tenant && this.tenant.waiting;
+    return Array.isArray(w) && w.includes(connectorId) && !(this.live && this.live[connectorId]);
+  }
 
   setConnector(id, on) {
     if (on) this.data.connectors[id] = true;
@@ -285,9 +383,16 @@ export class Settings {
     this.save();
   }
 
+  /* software the portal can connect for this client is always offered, whatever industry the
+     catalog files it under (Matt could not find Procore in a retail Hub, 2026-12-08) */
+  canConnect(id) {
+    const f = this.tenant && this.tenant.connect && this.tenant.connect.flows;
+    return !!(f && typeof f[id] === 'string');
+  }
+
   connectorsIn(cat) {
     return this.cfg.connectors.connectors.filter(c =>
-      c.cat === cat && (!c.industries || c.industries.includes(this.data.industry)));
+      c.cat === cat && (!c.industries || c.industries.includes(this.data.industry) || this.canConnect(c.id)));
   }
 
   connectedIn(cat) { return this.connectorsIn(cat).filter(c => this.isOn(c.id)); }
@@ -306,6 +411,13 @@ export class Settings {
       if (!this.data.modules[base.module]) continue;
       if (indPages[id] === false) continue;
       if (base.only && !base.only.includes(this.industry.id)) continue;   /* a page only some industries carry */
+      /* a page that exists only where the host answers for it (the bookkeeping desk needs tenant.books) */
+      if (base.requires && !(this.tenant && this.tenant[base.requires])) continue;
+      /* a page only a demo's sample fills: a client gets it once their own marketing software sends
+         (tenant.marketing: the pages it can fill, by name) */
+      if (base.sample && this.tenant) { const on = this.tenant[base.sample]; if (!on || (Array.isArray(on) && !on.includes(id))) continue; }
+      /* its figures are the whole company's, so a level that sees one company never opens it (tenant/cut.py says the same) */
+      if (base.sample && role.scope !== 'all') continue;
       const over = indPages[id] || {};
       if (role.deny && role.deny.includes(id) && !(role.allow || []).includes(id)) continue;
       /* an industry may open a page to every level (a prospect's read-only Integrations) */

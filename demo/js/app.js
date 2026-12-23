@@ -7,21 +7,30 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js?v=817eb67c96';
-import { Q, loadData } from './query.js?v=817eb67c96';
-import * as F from './fmt.js?v=817eb67c96';
-import * as C from './chart.js?v=817eb67c96';
-import * as U from './ui.js?v=817eb67c96';
-import { esc, icon, brandMark } from './icons.js?v=817eb67c96';
-import { financePages } from './pages/finance.js?v=817eb67c96';
-import { opsPages } from './pages/ops.js?v=817eb67c96';
-import { miscPages } from './pages/misc.js?v=817eb67c96';
-import { hrPages, HR_PAGES, payOf } from './pages/hr.js?v=817eb67c96';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js?v=817eb67c96';
-import * as Chooser from './chooser.js?v=817eb67c96';
-import * as World from './world.js?v=817eb67c96';
-import * as Gate from './gate.js?v=817eb67c96';
-import * as Site from './site.js?v=817eb67c96';
+import { Settings } from './settings.js?v=d33d7d47ef';
+import * as Packs from './packs.js?v=d33d7d47ef';
+import { Q, loadData } from './query.js?v=d33d7d47ef';
+import * as F from './fmt.js?v=d33d7d47ef';
+import * as C from './chart.js?v=d33d7d47ef';
+import * as U from './ui.js?v=d33d7d47ef';
+import { esc, icon, brandMark, connTile } from './icons.js?v=d33d7d47ef';
+import { financePages } from './pages/finance.js?v=d33d7d47ef';
+import { opsPages } from './pages/ops.js?v=d33d7d47ef';
+import { miscPages } from './pages/misc.js?v=d33d7d47ef';
+import { hrPages, HR_PAGES, payOf } from './pages/hr.js?v=d33d7d47ef';
+import { booksPages, routes as booksRoutes } from './pages/books.js?v=d33d7d47ef';
+import { staysPages } from './pages/stays.js?v=d33d7d47ef';
+import { bookingsPages } from './pages/bookings.js?v=d33d7d47ef';
+import { agencyPages } from './pages/agency.js?v=d33d7d47ef';
+import { growthPages } from './pages/growth.js?v=d33d7d47ef';
+import { settings as settingsPage, connectSheet, keySheet, requestRoute } from './cms.js?v=d33d7d47ef';
+import * as Chooser from './chooser.js?v=d33d7d47ef';
+import * as World from './world.js?v=d33d7d47ef';
+import * as Gate from './gate.js?v=d33d7d47ef';
+import * as Site from './site.js?v=d33d7d47ef';
+import * as Tour from './tour.js?v=d33d7d47ef';
+import * as Phone from './phone.js?v=d33d7d47ef';
+import * as Ask from './ask.js?v=d33d7d47ef';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -33,11 +42,11 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, ...growthPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
-  page: 'home', arg: null, subtab: 'brand', menu: null, sheet: null, docsAt: '',
+  page: 'home', arg: null, subtab: 'conns', menu: null, sheet: null, docsAt: '',
   detailFrom: null, docsBy: 'type', tasks: null,
 };
 
@@ -60,12 +69,17 @@ async function boot() {
   try { firstVisit = !localStorage.getItem('hub.settings.v2'); } catch (err) { /* blocked store */ }
   if (!product.tenant) await Chooser.loadCards(base);
   app.s = new Settings(app.cfg).load();
+  F.setHost(app.s.tenant);
+  /* a product built on the Hub may wear its own ground instead of the sky and the trail (world.css) */
+  if (app.s.tenant && /^[a-z]{1,20}$/.test(app.s.tenant.ground || '')) document.documentElement.dataset.ground = app.s.tenant.ground;
   app.s.apply();
   /* Matt, 2026-12-07: "when i refresh the settings page, it always resets back to brand and
      identity instead of resetting to where i was". The tab is kept for this browser tab. */
   try { app.subtab = sessionStorage.getItem('hub.subtab') || app.subtab; } catch (err) { /* blocked store */ }
   liveConnections();
   whoAmI();
+  myCard();
+  booksDesk();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -96,6 +110,7 @@ async function boot() {
     balanceFrame = requestAnimationFrame(() => { balanceFrame = 0; balanceRows(); });
   }, { passive: true });
   window.addEventListener('hashchange', async () => {
+    closeRail(); Packs.close();
     const demo = demoHash();
     if (demo) {
       if (demo !== app.s.data.industry) { app.s.useIndustry(demo); await useIndustry(demo); } else app.s.save();
@@ -108,6 +123,12 @@ async function boot() {
   });
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
+  document.addEventListener('change', ev => {
+    if (ev.target.id !== 'bk-file') return;
+    const drop = document.getElementById('bk-drop'), n = ev.target.files.length;
+    drop.classList.toggle('has', n > 0);
+    drop.querySelector('b').textContent = n ? (n === 1 ? ev.target.files[0].name : `${n} files chosen`) : 'Choose files';
+  });
   document.addEventListener('input', onInput);
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.person) {
@@ -117,16 +138,19 @@ async function boot() {
       ev.preventDefault(); return;
     }
     if (ev.target.matches('input, textarea, select')) return;
-    if (ev.key === 'Escape') { closeMenu(); closeSheet(); }
+    if (ev.key === 'Escape') { closeMenu(); closeSheet(); Packs.close(); }
   });
 
   const gate = readHash();
   render();
   await reveal();
   window.__hub = api();
+  Phone.watch(() => { if (app.s && app.q) render(); });
   /* A sign-in or console link opens on that screen and never on the front
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
+  /* the walkthrough opens settings pages the phone view does not draw, so it waits for a desktop visit */
+  else if (product.tenant && product.tenant.level && !Phone.on(app.s)) Tour.maybeStart(tourHooks());
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
 }
 
@@ -302,7 +326,18 @@ function openChooser(firstTime = false) {
   }, firstTime ? null : app.s.data.industry);
 }
 
+/* what the welcome walkthrough may do: open a page, or a tab of Settings */
+function tourHooks() {
+  const t = app.cfg.product.tenant;
+  return { id: t.id, company: t.company || app.s.data.productName,
+    go: (page, tab) => { if (tab) { app.subtab = tab; keepTab(); } if (PAGES[page]) go(page); } };
+}
+
+function closeRail() { const r = document.getElementById('rail'); if (r) r.classList.remove('open'); }
+
+/* On a phone the side menu covers the page, so picking a page puts it away. */
 function go(page, arg = null) {
+  closeRail();
   app.page = page; app.arg = arg;
   const hash = `#/${page}${arg ? '/' + encodeURIComponent(arg) : ''}`;
   if (location.hash !== hash) location.hash = hash; else render();
@@ -310,16 +345,23 @@ function go(page, arg = null) {
 
 /* ------------------------------------------------------------------ render */
 
-/* A demo takes no data entry outside Brand & identity (site.js). Searches and
+/* A demo takes no data entry (site.js). Searches and
    filters still work, because finding something is reading, not entering. */
 function readOnly(host) {
-  const brand = app.page === 'settings' && (app.subtab || 'brand') === 'brand';
-  if (brand) return;
   host.querySelectorAll('input, textarea, select').forEach(el => {
     if (el.type === 'search' || el.dataset.filter) return;
     el.disabled = true;
     el.title = 'Read only in the demo. Every figure comes from connected software.';
   });
+}
+
+/* What the owner has let read their figures from outside (Claude, ChatGPT and the like). The portal answers only
+   when the connector is switched on and the person is the owner, so anywhere else the card is simply not drawn. */
+function loadAi() {
+  fetch('/me/ai', { cache: 'no-store', credentials: 'same-origin' }).then(x => (x.ok ? x.json() : null))
+    .then(d => { if (d && d.ok && typeof d.address === 'string' && /^https:\/\/[a-z0-9.-]+\/mcp$/.test(d.address) && Array.isArray(d.list)) {
+      app.s.ai = { address: d.address, list: d.list.filter(x => x && typeof x.g === 'string').slice(0, 20).map(x => ({ g: x.g, name: String(x.name || 'An assistant').slice(0, 60), at: String(x.at || '').slice(0, 10) })) };
+      if (app.page) render(); } }).catch(() => { /* no card */ });
 }
 
 function render() {
@@ -340,8 +382,22 @@ function render() {
 
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
-    detailFrom: app.detailFrom };
+    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt, agency: app.agency };
+  Ask.keep(ctx);
   const host = document.getElementById('page');
+  /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
+  const phone = Phone.on(s) && (!Site.locked(s) || Site.PROSPECT);   // a prospect often opens the email on a phone
+  document.documentElement.toggleAttribute('data-phone', phone);
+  /* ⚖️ the masthead is the build, for every brand (Matt, 2026-12-11: "why does everyone's dashboards feel bland compared
+     to mighty 8th? it doesn't even look like the same build"). Only the brand's own artwork in it is the brand's. */
+  document.documentElement.toggleAttribute('data-mast', phone);
+  if (phone) {
+    try { host.innerHTML = Phone.draw(ctx, app, PAGES); Phone.arm(host); }
+    catch (err) { console.error(err); host.innerHTML = `<section class="panel"><div class="empty"><b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`; }
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  Phone.off();
   let html = '';
   try {
     const gap = unconnected(app.page);
@@ -357,6 +413,8 @@ function render() {
   U.wireStrip(host, (slot, id) => { placeKpi(slot, id); render(); });
   World.arm(host);
   if (Site.locked(s)) readOnly(host);
+  /* a cold demo carries a handful of pages, so a button to one it leaves out is not drawn */
+  if (Site.PROSPECT) host.querySelectorAll('[data-act="go"]').forEach(el => { if (!pages.some(p => p.id === el.dataset.arg)) el.remove(); });
   /* After the markup is in and the charts are wired, so the measurement sees
      real geometry. Again on resize, because a row that fits at 1440 can be
      wildly mismatched at 900 once the columns reflow. */
@@ -372,6 +430,7 @@ function render() {
    documents stay empty until a source supplies them. */
 const NEEDS = {
   'fin-budget': ['budget', 'a budget', 'finance'],
+  'fin-spend': ['spend', 'card transactions', 'finance'],
   ...Object.fromEntries(HR_PAGES.map(id => [id, ['people', 'employee records', 'people']])),
   'pipeline-home': ['pipeline', 'the pipeline', 'crm'],
   'docs-home': ['docs', 'documents', 'docs'],
@@ -386,10 +445,15 @@ const NEEDS = {
    that instead. HR pages draw their own line, naming the HR system with a way
    into it (pages/hr.js), and a page that already names its sources keeps its own. */
 const SOURCE_CATS = { start: ['finance', 'systems'], finance: ['finance'], ops: ['systems', 'projects', 'inventory'],
-  pipeline: ['crm'] };
+  pipeline: ['crm'], marketing: ['marketing'] };
 
 function sourceLine(page) {
   const mod = (app.cfg.product.pages[page] || {}).module;
+  /* card spend is read from the card program, never the ledger the rest of Finance reads */
+  if (page === 'fin-spend' || page === 'fin-mycard') {
+    const from = app.q.data.spend && app.q.data.spend.source;
+    return from ? `Read from ${esc(String(from))}.` : '';
+  }
   if (mod === 'people') {
     const on = app.s.connectedIn('people').map(k => k.name);
     return on.length ? `From ${esc(on.join(' · '))}, read only.` : '';
@@ -401,11 +465,25 @@ function sourceLine(page) {
     return on.length ? `Indexed from ${esc(on.join(' \u00b7 '))}. The files stay where they are.`
       : `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
   }
+  /* each marketing page names its own tools, not the whole list */
+  if (page.startsWith('mkt-') && page !== 'mkt-home' && app.q.data.mkt) {
+    /* a client may have connected one of them and not the rest */
+    const k = app.q.data.mkt, of = l => (l || []).map(c => c.source), se = k.search || {}, em = k.email || {};
+    const ids = { 'mkt-ads': of((k.channels || []).filter(c => c.kind === 'paid')), 'mkt-social': of((k.social || {}).accounts),
+      'mkt-search': [se.source, se.fixes && 'google-analytics'], 'mkt-email': [em.source, (k.outreach || {}).source] }[page] || [];
+    const on = ids.map(id => id && app.s.isOn(id) && app.s.connector(id)).filter(Boolean).map(c => c.name);
+    return on.length ? `Read from ${esc(on.join(' \u00b7 '))}.` : '';
+  }
   const cats = SOURCE_CATS[mod];
   if (!cats) return '';
-  const names = [...new Set(cats.flatMap(c => app.s.connectedIn(c).map(k => k.name)))];
+  /* On a client's own Hub, software the portal can connect by itself is named only once it IS connected: the
+     settings a client starts from list their industry's usual software, and the header once said a builder's
+     figures were "Read from Xero · Square" when only Procore was connected (Momo's walk, 2026-12-14). */
+  const flows = (app.s.tenant && app.s.tenant.connect && app.s.tenant.connect.flows) || {};
+  const really = k => !(app.s.tenant && app.s.live && flows[k.id]) || !!app.s.live[k.id];
+  const names = [...new Set(cats.flatMap(c => app.s.connectedIn(c).filter(really).map(k => k.name)))];
   if (!names.length) return '';
-  return `Read from ${esc(names.join(' · '))}. Nothing on this page is typed in.`;
+  return `Read from ${esc(names.join(' · '))}.`;
 }
 
 function withSource(html) {
@@ -418,8 +496,16 @@ function withSource(html) {
   return html.slice(0, cut) + `<div class="src-line">${icon('link', 14)}<span>${line}</span></div>` + html.slice(cut);
 }
 
+/* A construction client whose job system is connected before its ledger: these pages are read from
+   earned revenue, billing and cost, which only the ledger sends, so they wait for it rather than print $0. */
+const LEDGER_PAGES = ['ops-units', 'ops-grid', 'ops-people'];
+
 function unconnected(page) {
   const d = app.q.data;
+  const ind = app.s.industry;
+  if (LEDGER_PAGES.includes(page) && ind.id === 'construction' && !(ind.measures || []).some(m => m.id === 'earned')) {
+    return { what: 'earned revenue, billing and cost', cat: 'finance' };
+  }
   const need = NEEDS[page] || (page.startsWith('ops-') ? ['unitFacts', `the ${app.s.industry.unit.many}`, 'systems'] : null);
   if (!need) return null;
   const v = need[0] in d ? d[need[0]] : d.meta[need[0]];
@@ -464,13 +550,22 @@ function demoNote() {
 function rail(pages) {
   const s = app.s;
   const who = s.data.session;
-  const mods = s.modulesWithPages();
+  /* Matt, 2026-12-07: a feed from one connected tool (card spend from Ramp) "feels random" beside
+     the books, and he does not want it hidden either. Connected software gets its own short list
+     under the modules, named for the tool and wearing its logo, and only while it sends something. */
+  const all = s.modulesWithPages();
+  const mods = all.filter(m => m.id !== 'apps');
+  const apps = ((all.find(m => m.id === 'apps') || {}).pages || []).filter(p => !unconnected(p.id)).map(p => {
+    const from = p.source && app.q && app.q.data[p.source] && app.q.data[p.source].source;
+    const conn = from && (app.cfg.connectors.connectors || []).find(c => c.name === from);
+    return { ...p, label: p.tabOf ? p.name : String(from || p.name), conn };
+  });
   const open = (PAGES[app.page] && app.cfg.product.pages[app.page])
     ? app.cfg.product.pages[app.page].module
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
   const wide = s.data.brand.look === 'bright' && s.data.brand.logoWide;
   return `${wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
-      alt="${esc(s.data.company)}"><div class="rail-sub">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
+      alt="${esc(s.data.company)}"><div class="rail-sub${String(s.data.productName).length > 16 ? ' is-long' : ''}">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
       <span class="rail-mark">${s.data.brand.logo
       ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 34)}</span>
       <div><div class="rail-name">${esc(s.data.company)}</div>
@@ -484,15 +579,26 @@ function rail(pages) {
         ${m.pages.length > 1 ? `<span class="place-count">${m.pages.length}</span>` : ''}
       </button>${m.id === open && (m.pages.length > 1 || openUnit()) ? `<div class="place-sub">${openUnit()}${m.pages.map(p =>
         `<button class="sub-tab" data-act="go" data-arg="${esc(p.id)}" aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}`).join('')}
+      ${apps.length ? `<div class="rail-label">Connected software</div>${apps.map(p => `<button class="place place-app" data-act="go" data-arg="${esc(p.id)}"
+        aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}" title="${esc(p.name)}">
+        ${p.conn ? connTile(p.conn) : `<span class="place-ico">${icon(p.icon || 'link', 18)}</span>`}
+        <span>${esc(p.label)}</span><span class="place-what">${esc(p.label === p.name ? '' : p.name)}</span></button>`).join('')}` : ''}
     </div>
     <div class="rail-foot">
-      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
+      ${Site.PROSPECT ? '' : `${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
     ? `<span class="rail-mail">${esc(who.email)}</span><br>` : ''}` : ''}
-      <b>${esc(s.role.name)}</b><br>
-      ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
+      ${who && who.titled ? `<span class="rail-title">${esc(who.title)}</span><br>` : `<b>${esc(s.role.name)}</b><br>`}
+      ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}`}
       ${s.tenant && s.tenant.level
-    ? (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
+    ? (who && who.admin ? `<a class="rail-switch" href="/admin/">${icon('shield', 14)} Switch company</a>` : '')
+      /* the client's own status page: its connections and every outage update (Matt, 2026-12-10) */
+      + (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="/status/">${icon('pulse', 14)} System status</a>` : '')
+      + (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
       + (/^[^@\s<>"']+@[^@\s<>"']+$/.test(s.tenant.help || '') ? `<a class="rail-help" href="mailto:${esc(s.tenant.help)}">Need help? ${esc(s.tenant.help)}</a>` : '')
+      /* whose product this is, said once and quietly (Matt, 2026-12-09: the name under the logo says what it
+         is, "and then some copyright in ... one of the corners that says something about Knowles Collective") */
+      + `<span class="rail-credit">© ${new Date().getFullYear()} ${esc(F.host.name)}</span>`
+    : Site.PROSPECT ? `<span class="rail-credit">Sample figures. Made for you by Elevate Managed Services.</span>`
     : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
@@ -557,35 +663,35 @@ function bar() {
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
     ${one ? `<span class="pill pill-still" ${off}>
       <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b title="${esc(ent.name)}">${esc(short(ent.name))}</b>
     </span>` : `<button class="pill" ${off} data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>${caret()}
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b title="${esc(ent.name)}">${esc(short(ent.name))}</b>${caret()}
     </button>`}
     <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
-      ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">tentative</span>` : ''}
+      ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">${q.openWord(s.data.month)}</span>` : ''}
       ${caret()}
     </button>
-    <div class="basis" role="group" aria-label="Basis" ${off}>
-      ${BASIS.map(b => {
-    const dead = !moves && b.id !== 'month';
-    return `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}"
-          ${dead ? 'disabled title="This page reads a position as of its month, so a window would not change a figure on it"' : ''}
-        >${b.name}</button>`;
-  }).join('')}
-    </div>
+    ${moves ? `<div class="basis" role="group" aria-label="Basis" ${off}>
+      ${BASIS.filter(b => !Site.PROSPECT || b.id === 'month' || b.id === 'ytd').map(b => `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}">${b.name}</button>`).join('')}
+    </div>` : Site.PROSPECT ? '' : `<button class="basis basis-off" ${off} data-act="menu" data-arg="basis-why" aria-expanded="${app.menu === 'basis-why'}"
+      aria-label="Month, YTD, TTM and FY do not apply on this page. Tap for why." title="${esc(basisWhy())}">
+      ${BASIS.map(b => `<span>${b.name}</span>`).join('')}<span class="basis-q" aria-hidden="true">?</span>
+    </button>`}
+    ${!moves && String(app.page).startsWith('stay-') ? '<span class="basis-note">Read day by day. Periods apply to Finance.</span>' : ''}
     <span class="bar-gap"></span>
-    <button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
+    ${Site.PROSPECT ? `<span class="pill pill-still pill-sample">Sample figures</span>
+    <a class="btn bar-book" href="${esc(Site.bookLink(s))}" target="_blank" rel="noopener">Book a call</a>` : `<button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
       ${who && who.kind === 'person'
     ? `<span class="pill-label">Signed in</span><b>${esc(who.name)}</b>`
     : `<span class="pill-label">Viewing as</span><b>${esc(s.role.name)}</b>`}${caret()}
-    </button>
+    </button>`}
     <span class="bar-tools">
       <button class="btn ghost sm" data-act="theme-toggle" title="Light or dark">
         ${icon(s.data.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
       <button class="btn ghost sm" data-act="print" title="Print this page">${icon('print', 17)}</button>
-      <button class="btn ghost sm" data-act="go" data-arg="settings" title="Settings">${icon('gear', 17)}</button>
+      ${Site.PROSPECT ? '' : `<button class="btn ghost sm" data-act="go" data-arg="settings" title="Settings">${icon('gear', 17)}</button>`}
     </span>`;
 }
 
@@ -597,7 +703,7 @@ function allLabel(q) {
 }
 
 function short(name) {
-  return name.length > 26 ? name.slice(0, 24) + '…' : name;
+  return name.length > 42 ? name.slice(0, 40) + '…' : name;
 }
 
 function caret() {
@@ -861,6 +967,86 @@ function connectRoutes() {
    Hub served behind the portal asks the portal who signed in, greets them by name and shows the
    address they signed in with beside Sign out. The portal's answer is the only source: nothing
    typed in Settings can make the Hub call you someone else. */
+/* the signed-in person's own card, sent by the portal for that person alone */
+function myCard() {
+  const at = app.s && app.s.tenant && app.s.tenant.mycard;
+  if (typeof at !== 'string' || !/^\/[a-z0-9/_-]+$/.test(at)) return;
+  fetch(at, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : { none: true, why: 'Your card could not be read just now.' }))
+    .then(d => { app.mine = d && typeof d === 'object' ? d : { none: true }; if (app.page === 'fin-mycard') render(); })
+    .catch(() => { app.mine = { none: true, why: 'Your card could not be read just now.' }; if (app.page === 'fin-mycard') render(); });
+}
+
+/* The bookkeeping desk (pages/books.js): what the bookkeeper asked and what the client has sent, read
+   from the host. Read again after every answer and upload, so the page shows what the host holds. */
+function booksDesk() {
+  const r = booksRoutes(app.s);
+  if (!r) return;
+  if (r.sample) { app.books = app.books || JSON.parse(JSON.stringify(r.sample)); if (app.page === 'books-home') render(); return; }
+  /* this host has no desk (Matt, 2026-12-15: the desk belongs to the bookkeeping site, this portal is the setup
+     stop before it): the page leaves the menu, and is remembered so the next load never draws it */
+  const noDesk = () => { try { localStorage.setItem('hub-no-desk', '1'); } catch (e) { /* private window */ }
+    if (app.s.tenant) app.s.tenant.books = null; app.books = null;
+    if (app.page === 'books-home') go('home'); else render(); };
+  try { if (localStorage.getItem('hub-no-desk') === '1') { if (app.s.tenant) app.s.tenant.books = null; } } catch (e) { /* none */ }
+  if (!booksRoutes(app.s)) { if (app.page === 'books-home') go('home'); return; }
+  fetch(r.inbox, { cache: 'no-store', credentials: 'same-origin' })
+    /* a host with no desk answers the route with its sign-in page or a 404: that is "not set up", not a failure
+       (Momo, 2026-12-15: a client read "could not be read just now" on a desk that was never switched on) */
+    .then(x => (x.ok && /json/.test(x.headers.get('content-type') || '') ? x.json() : (x.ok || x.status === 404 ? { off: true } : { none: true })))
+    .then(d => { if (d && d.off) return noDesk(); try { localStorage.removeItem('hub-no-desk'); } catch (e) { /* none */ } app.books = d && typeof d === 'object' ? d : { none: true }; })
+    .catch(() => { app.books = { none: true }; })
+    /* drawn apart from the read: an answer that lands before the first draw used to throw inside the read's own
+       chain and be recorded as "the desk could not be read" (seen on a phone, one load in two, 2026-12-10) */
+    .then(() => { if (app.s && app.q && (app.page === 'books-home' || app.page === 'home')) render(); })
+    .catch(err => console.error(err));
+}
+
+function booksAnswer(id, btn) {
+  const r = booksRoutes(app.s), row = btn.closest('[data-q]');
+  if (!r || !row) return;
+  const cat = row.querySelector('[data-bk="cat"]').value, note = row.querySelector('[data-bk="note"]').value.trim();
+  if (!cat || (cat === '__other' && !note)) { row.classList.add('bad'); row.querySelector(cat ? '[data-bk="note"]' : '[data-bk="cat"]').focus(); return; }
+  if (r.sample) {
+    const x = app.books.questions.find(y => y.id === id);
+    if (x) x.answer = { category: cat === '__other' ? '' : cat, note, by: 'you' };
+    render(); return;
+  }
+  btn.disabled = true; btn.textContent = 'Saving';
+  fetch(r.answer, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, category: cat === '__other' ? '' : cat, note }) })
+    .then(x => { if (!x.ok) throw new Error(); booksDesk(); })
+    .catch(() => { btn.disabled = false; btn.textContent = 'Try again'; });
+}
+
+async function booksUpload(btn) {
+  const r = booksRoutes(app.s), box = document.getElementById('bk-file'), say = document.getElementById('bk-status');
+  if (!r || !box) return;
+  const files = [...box.files];
+  if (!files.length) { say.textContent = 'Choose a file first.'; box.focus(); return; }
+  const big = files.find(f => f.size > 20 * 1024 * 1024);
+  if (big) { say.textContent = `${big.name} is over 20 MB. Send it in parts, or email it.`; return; }
+  if (r.sample) {
+    const kind = document.getElementById('bk-kind').value, period = document.getElementById('bk-period').value;
+    app.books.files = files.map(f => ({ name: f.name, kind, period, at: new Date().toISOString(), size: f.size })).concat(app.books.files || []);
+    app.booksSent = `${files.length === 1 ? files[0].name : `${files.length} files`} would go to your bookkeeper. This is a demo, so nothing left your computer.`;
+    render(); return;
+  }
+  btn.disabled = true;
+  const meta = { kind: document.getElementById('bk-kind').value, period: document.getElementById('bk-period').value, note: document.getElementById('bk-note').value.trim() };
+  let sent = 0;
+  for (const f of files) {
+    say.textContent = `Sending ${f.name} (${sent + 1} of ${files.length})`;
+    const q = new URLSearchParams({ name: f.name, ...meta });
+    const x = await fetch(`${r.upload}?${q}`, { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f }).catch(() => null);
+    if (!x || !x.ok) { say.textContent = `${f.name} did not send. ${sent ? `${sent} went through. ` : ''}Try again.`; btn.disabled = false; return; }
+    sent++;
+  }
+  app.booksSent = `${sent === 1 ? files[0].name : `${sent} files`} sent to your bookkeeper.`;
+  booksDesk();
+}
+
 function whoAmI() {
   const me = app.s && app.s.tenant && app.s.tenant.me;
   if (typeof me !== 'string' || !/^\/[a-z0-9/_-]+$/.test(me)) return;
@@ -869,7 +1055,8 @@ function whoAmI() {
     .then(d => {
       if (!d || !d.email) return;
       app.s.data.session = { kind: 'person', name: d.name || d.email, email: d.email,
-        title: app.s.role.name, named: !!d.name };
+        /* their own job title where the portal has one ("make his title correct and not just say owner/board") */
+        title: d.title || app.s.role.name, titled: !!d.title, named: !!d.name, admin: d.admin === true };
       render();
     })
     .catch(() => { /* the Hub still opens, unnamed */ });
@@ -878,17 +1065,45 @@ function whoAmI() {
 function liveConnections() {
   const r = connectRoutes();
   const q = new URLSearchParams(location.search);
+  let justMade = '';
   if (q.has('connect')) {
     const v = q.get('connect');
+    if (/^[a-z-]+$/.test(v) && !['cancelled', 'failed'].includes(v)) justMade = v.replace(/-install$/, '');
     app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
-      : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.' : '';
+      : v === 'failed' ? `That did not connect. Try again, and if it fails twice tell ${F.host.name}.`
+      /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
+      : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.'
+      /* a company that has not approved Elevate Hub: only its Microsoft admin can, once, for everyone */
+      : v === 'microsoft-admin' ? 'Your Microsoft 365 needs its admin to approve Elevate Hub once before anyone can connect. Ask your Microsoft admin to click Connect on Microsoft 365 here and approve it for your organization, or use Request and Elevate will walk them through it.' : '';
+    if (v === 'microsoft-admin') justMade = '';
     app.subtab = 'conns'; keepTab();
+    app.s.connView = v === 'cancelled' || v === 'failed' ? 'add' : 'mine';
     history.replaceState(null, '', location.pathname + location.hash);
   }
   if (!r.status) return;
+  loadAi();
   fetch(r.status, { cache: 'no-store', credentials: 'same-origin' })
     .then(x => (x.ok ? x.json() : null))
-    .then(d => { if (d && d.connected) { app.s.live = d.connected; if (app.page === 'settings') render(); } })
+    /* every page that shows a connection redraws when the answer lands: the sidebar and Start here
+       too, and a page drawn before it arrived once kept Connect on software just connected (2026-12-08) */
+    /* a connection made a moment ago counts at once: the store can take a minute to show it everywhere */
+    .then(d => { if (d && d.connected) { if (justMade && !d.connected[justMade]) d.connected[justMade] = { company: '', at: new Date().toISOString() };
+      /* one Microsoft connection serves SharePoint and Outlook, which the catalog lists apart */
+      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; d.connected['ms-teams'] ||= d.connected.microsoft; d.connected['ms-planner'] ||= d.connected.microsoft; }
+      /* software the portal can connect by itself (connect/status `ready`) gets its Connect button with no
+         per-client setting: the address is the same for every vendor */
+      const cn = app.s.tenant.connect;
+      (Array.isArray(d.ready) ? d.ready : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id)).forEach(id => {
+        cn.flows = cn.flows || {}; cn.off = cn.off || {};
+        const v = d.via && /^[a-z0-9-]{1,40}$/.test(d.via[id] || '') ? d.via[id] : id;
+        /* software reached through Zapier connects by a key the Hub makes here, not a sign-in elsewhere */
+        const keyed = (app.s.connector(id) || {}).key === true;
+        cn.flows[id] = cn.flows[id] || `/connect/${v}/${keyed ? 'key' : 'start'}`; cn.off[id] = cn.off[id] || `/connect/${v}/disconnect`; });
+      /* turned on by Elevate and not connected yet: it waits under My connections, ready for the client's own sign-in */
+      const add = (Array.isArray(d.added) ? d.added : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
+      app.s.added = new Set(add); app.s.canTurnOn = new Set(d.admin === true && Array.isArray(d.canTurnOn) ? d.canTurnOn : []); app.s.staff = d.admin === true; app.s.via = d.via || {};
+      if (add.length) app.s.tenant.waiting = [...new Set([...(app.s.tenant.waiting || []), ...add])];
+      app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
 
@@ -909,12 +1124,26 @@ function addPerson(roleId) {
 function stripIds() {
   const q = app.q, ok = new Set(q.kpiIds());
   const want = (app.s.data.kpiStrip || []).filter(id => ok.has(id));
-  const fill = (app.q.ind.kpis || []).filter(id => ok.has(id) && !want.includes(id));
+  /* in the order kpiIds() gives, which already stands net income where a gross margin would say nothing */
+  const fill = [...ok].filter(id => !want.includes(id) && ((app.q.ind.kpis || []).includes(id) || id === 'netIncome'));
   return [...want, ...fill].slice(0, 5);
+}
+
+/* Why the period buttons are off on this page. A greyed button with only a hover title
+   told a phone nothing (Claire, walk 12), so the off group is one button that opens this. */
+function basisWhy() {
+  return String(app.page).startsWith('stay-')
+    ? 'Rentals pages read the booking system day by day, so Month, YTD, TTM and FY apply to the Finance pages.'
+    : 'This page shows where things stand as of the month picked, so a period would not change a figure on it.';
 }
 
 function menuBody(kind) {
   const s = app.s, q = app.q;
+  if (kind === 'basis-why') {
+    return `<div class="menu-head">Periods</div><div class="menu-who">${esc(basisWhy())}</div>` +
+      (String(app.page).startsWith('stay-') ? `<div class="menu-sep"></div>
+      <button class="menu-item" data-act="go" data-arg="fin-dash"><span>Open Finance<small>Where the periods apply</small></span></button>` : '');
+  }
   if (kind && kind.startsWith('kpi:')) {
     /* Which figure sits in this slot. A client swaps any of the five for any
        metric their industry resolves, and the choice exports with the rest of
@@ -960,7 +1189,7 @@ function menuBody(kind) {
       out += `<button class="menu-item tight" data-act="pick-month" data-arg="${m}"
         aria-selected="${s.data.month === m}">
         <span class="mi-n">${esc(F.monthName(m, true).replace(` ${y}`, ''))}</span>
-        <span class="mi-tag${open ? ' warn' : ''}">${open ? 'tentative' : 'signed off'}</span>
+        <span class="mi-tag${open ? ' warn' : ''}">${open ? q.openWord(m) : q.reconClose ? 'reconciled' : q.calendarClose ? '' : 'signed off'}</span>
       </button>`;
     }
     return out;
@@ -1015,6 +1244,7 @@ async function onClick(ev) {
   const row = ev.target.closest('[data-click]');
   const el = ev.target.closest('[data-act]');
 
+  if (!ev.target.closest('#rail') && !ev.target.closest('.menu-toggle')) closeRail();
   if (!el && !row) {
     if (app.menu && !ev.target.closest('#menu')) closeMenu();
     if (ev.target.id === 'sheet-wrap') closeSheet();
@@ -1024,6 +1254,7 @@ async function onClick(ev) {
   if (row && !el) {
     const [kind, arg] = row.dataset.click.split(':');
     if (kind === 'unit') { app.detailFrom = app.page; go('ops-detail', arg); }
+    if (kind === 'ag-client') { app.agency = { ...(app.agency || {}), at: arg }; go('ag-retainers'); }
     if (kind === 'person') { if (app.page !== 'hr-person') app.detailFrom = app.page; go('hr-person', arg); }
     return;
   }
@@ -1031,7 +1262,7 @@ async function onClick(ev) {
   const act = el.dataset.act, arg = el.dataset.arg;
   switch (act) {
     case 'go': closeMenu(); closeSheet(); go(arg); break;
-    /* straight to Settings, Integrations: 'See every connection' used to land on Brand & identity */
+    /* straight to Settings, Integrations */
     case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; keepTab(); go('settings'); scrollTo(0, 0); break;
     case 'chooser':
       closeMenu(); closeSheet();
@@ -1055,7 +1286,7 @@ async function onClick(ev) {
       break;
     }
     case 'sign-out':
-      delete app.s.data.session; app.s.save(); closeMenu();
+      delete app.s.data.session; app.s.save(); closeMenu(); Phone.off();
       toGate('signin', app.s.data.industry); break;
     /* Clicking the control that opened a menu CLOSES it. Matt: *"when i click
        this dropdown, reclicking the line doesnt collapse it....and it should"*.
@@ -1066,6 +1297,7 @@ async function onClick(ev) {
     case 'menu':
       if (app.menu === arg) { closeMenu(); document.getElementById('bar').innerHTML = bar(); break; }
       openMenu(arg, el); break;
+    case 'ptab': case 'pag': case 'psheet': case 'psheet-close': if (Phone.act(act, arg)) render(); break;
     case 'rail-toggle': document.getElementById('rail').classList.toggle('open'); break;
     case 'pick-entity': app.s.data.entity = arg; app.s.save(); closeMenu(); render(); break;
     case 'pick-month': app.s.data.month = arg; app.s.save(); closeMenu(); render(); break;
@@ -1081,6 +1313,13 @@ async function onClick(ev) {
        so it lives on the app rather than in the saved deployment: a client's
        config file should not remember which folder somebody had open. */
     case 'docs-open': app.docsAt = arg || ''; render(); break;
+    case 'stays-pick': app.staysAt = arg || ''; render(); break;
+    /* An agency's view state: the media page cut to what needs a person, the proposals switched on in the
+       capacity what-if, the client opened from the pulse. Not saved: it is where somebody is looking. */
+    case 'ag-only': app.agency = { ...(app.agency || {}), only: !!arg }; render(); break;
+    case 'ag-sim': { const sim = { ...((app.agency || {}).sim || {}) }; if (sim[arg]) delete sim[arg]; else sim[arg] = true;
+      app.agency = { ...(app.agency || {}), sim }; render(); break; }
+    case 'stays-open': app.staysAt = arg || ''; go('stay-home'); break;
     /* Which level is the root of the browser. View state, like docsAt: a
        client's saved configuration should not remember how somebody last
        sorted their folders. Changing the order returns to the root, because a
@@ -1109,6 +1348,7 @@ async function onClick(ev) {
       app.s.data.theme = app.s.data.theme === 'dark' ? 'light' : 'dark';
       app.s.save().apply(); render(); break;
     case 'print': window.print(); break;
+    case 'ask': Ask.open(); break;
     case 'level-add': {
       /* A new level starts between the two least senior, because a level
          someone adds is nearly always a narrower one, and it must not land
@@ -1147,35 +1387,105 @@ async function onClick(ev) {
       if (r && r.people) { r.people.splice(Number(idx), 1); app.s.save(); render(); }
       break;
     }
-    case 'print-pack': printPack(arg); break;
+    case 'print-pack': Packs.print(app.q, app.s, arg); break;
+    case 'open-pack': Packs.open(app.q, app.s, arg); break;
+    case 'close-pack': Packs.close(); break;
+    case 'pack-to': Packs.to(arg); break;
     case 'hide-note': app.s.data.showDemoNote = false; app.s.save(); render(); break;
     case 'industry':
       app.s.useIndustry(arg);
       await useIndustry(arg);
       go('fin-dash'); render(); break;
     case 'settab': app.subtab = arg; keepTab(); render(); break;
+    case 'tour': Tour.start(tourHooks()); break;
+    case 'books-answer': booksAnswer(arg, ev.target.closest('button')); break;
+    case 'books-upload': booksUpload(ev.target.closest('button')); break;
     case 'conn-off': {
       const off = connectRoutes().off[arg], c = app.s.connector(arg);
       if (!off || !confirm(`Disconnect ${c ? c.name : 'this'}? The Hub keeps the figures it already has and stops reading new ones.`)) break;
-      fetch(off, { method: 'POST', credentials: 'same-origin' }).then(() => liveConnections()).catch(() => liveConnections());
+      fetch(off, { method: 'POST', credentials: 'same-origin' }).then(async r => {
+        if (r.ok) return liveConnections();
+        const d = await r.json().catch(() => null);
+        if (r.status === 403 && d && d.error === 'passkey_required') {
+          if (confirm('For your security, add a passkey before connecting or disconnecting software. Add a passkey now?')) location.href = d.setup && /^\/[A-Za-z0-9/_-]*$/.test(d.setup) ? d.setup : '/auth/passkey';
+        } else if (r.status === 403 && d && d.error === 'fresh_signin') {
+          if (confirm('For your security, sign in again before changing a connection. Sign in again now?')) location.href = d.signout && /^\/[A-Za-z0-9/_-]*$/.test(d.signout) ? d.signout : '/auth/signout';
+        } else alert('That did not disconnect. Please try again.');
+      }).catch(() => { alert('That did not disconnect. Please try again.'); liveConnections(); });
       break;
     }
+    /* an Elevate administrator, inside a client's Hub, turns software on for that client or takes it back (portal connect/allow) */
+    case 'conn-allow': case 'conn-unallow': {
+      const on = act === 'conn-allow', c = app.s.connector(arg);
+      if (!c || !app.s.staff || !confirm(on ? `Turn on ${c.name} for ${app.s.data.company || 'this client'}? They will be able to connect it themselves. Agree the price first.` : `Take ${c.name} back? They will have to request it again.`)) break;
+      fetch('/connect/allow', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: arg, on }) })
+        .then(r => { if (!r.ok) throw 0;
+          /* shown at once: the store can take a minute to read back what was just written. One sign-in's software moves together */
+          const t = app.s.tenant, via = app.s.via || {}, v = via[arg] || arg, ids = [...(on ? app.s.canTurnOn : app.s.added)].filter(x => (via[x] || x) === v);
+          for (const id of ids) {
+            const [a, b] = on ? [app.s.added, app.s.canTurnOn] : [app.s.canTurnOn, app.s.added]; a.add(id); b.delete(id);
+            t.connect.flows = t.connect.flows || {};
+            if (on) t.connect.flows[id] = `/connect/${v}/${(app.s.connector(id) || {}).key === true ? 'key' : 'start'}`; else delete t.connect.flows[id];
+            t.waiting = (t.waiting || []).filter(x => x !== id).concat(on ? id : []);
+          }
+          app.s.connView = on ? 'mine' : 'add'; render(); }).catch(() => alert('That did not save. Please try again.'));
+      break;
+    }
+    /* a connection key (Zapier): made by the portal, shown once in a sheet, never kept by the Hub */
+    case 'conn-key': {
+      const to = connectRoutes().flows[arg], c = app.s.connector(arg);
+      if (!c || !c.key || !/^\/connect\/[a-z0-9-]+\/key$/.test(to || '')) break;
+      if (app.s.live && app.s.live[arg] && !confirm(`Make a new ${c.name} key? The one you have now stops working, so paste the new one into ${c.name} too.`)) break;
+      fetch(to, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(async r => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d && typeof d.key === 'string') { openSheet(keySheet(c, d.key)); liveConnections(); return; }
+        if (r.status === 403 && d && d.error === 'passkey_required') {
+          if (confirm('For your security, add a passkey before connecting or disconnecting software. Add a passkey now?')) location.href = d.setup && /^\/[A-Za-z0-9/_-]*$/.test(d.setup) ? d.setup : '/auth/passkey';
+        } else if (r.status === 403 && d && d.error === 'fresh_signin') {
+          if (confirm('For your security, sign in again before changing a connection. Sign in again now?')) location.href = d.signout && /^\/[A-Za-z0-9/_-]*$/.test(d.signout) ? d.signout : '/auth/signout';
+        } else alert('That did not make a key. Please try again.');
+      }).catch(() => alert('That did not make a key. Please try again.'));
+      break;
+    }
+    case 'key-copy': { const b = el, v = document.getElementById('conn-key-val'); if (v && navigator.clipboard) navigator.clipboard.writeText(v.textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }).catch(() => {}); break; }
     case 'connect': if (Site.locked(app.s)) break; {
       const c = app.s.connector(arg);
       if (c) openSheet(connectSheet(c, app.s));
       break;
     }
     case 'connect-go': app.s.setConnector(arg, true); closeSheet(); render(); break;
+    /* the owner's own assistant (tenant/portal/functions/_mcp.js): copy the address it is given, or end a connection */
+    case 'ai-copy': { const b = el; if (app.s.ai && navigator.clipboard) navigator.clipboard.writeText(app.s.ai.address).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }).catch(() => {}); break; }
+    case 'ai-end': {
+      if (!/^[A-Za-z0-9_-]{8,40}$/.test(arg || '')) break;
+      fetch('/me/ai', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ end: arg }) })
+        .then(x => (x.ok ? x.json() : null)).then(d => { if (d && d.ok && app.s.ai) { app.s.ai.list = app.s.ai.list.filter(x => x.g !== arg); render(); } }).catch(() => {});
+      break;
+    }
+    case 'connview': app.s.connView = arg === 'add' ? 'add' : 'mine'; render(); break;
+    case 'conn-request': {
+      const c = app.s.connector(arg), to = requestRoute(app.s);
+      const btn = ev.target.closest('button'), err = document.getElementById('req-err');
+      if (!c || !to || !btn || btn.disabled) break;
+      const how = (document.querySelector('input[name="req-how"]:checked') || {}).value || 'email';
+      btn.disabled = true; btn.textContent = 'Sending';
+      fetch(to, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: c.id, name: c.name, how,
+          phone: (document.getElementById('req-phone') || {}).value || '', note: (document.getElementById('req-note') || {}).value || '' }) })
+        .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok && d.ok, why: d.why })))
+        .then(d => {
+          if (!d.ok) throw new Error(d.why || `The request could not be sent. Email ${F.host.help} instead.`);
+          document.getElementById('req-body').innerHTML = `<div class="req-done">${icon('check', 22)}<p><b>Request sent.</b><br>${esc(F.host.name)} will ${how === 'call' ? 'call you' : 'email you the steps'} to set up ${esc(c.name)}, usually within one business day.</p></div>`;
+          document.getElementById('req-foot').innerHTML = U.btn('Done', { act: 'sheet-close', kind: 'primary' });
+        })
+        .catch(e => { if (err) { err.hidden = false; err.textContent = e.message; } btn.disabled = false; btn.textContent = 'Send request'; });
+      break;
+    }
     case 'disconnect': if (Site.locked(app.s)) break; app.s.setConnector(arg, false); render(); break;
     case 'sheet-close': closeSheet(); break;
     case 'module':
       app.s.data.modules[arg] = !app.s.data.modules[arg];
       app.s.save(); render(); break;
-    case 'derive': {
-      const hex = document.querySelector('[data-bind="accent-hex"]').value;
-      app.s.data.brand.palette = paletteFrom(hex);
-      app.s.save().apply(); render(); break;
-    }
     case 'usebrand': {
       const b = app.cfg.brands.brands[arg];
       if (b) {
@@ -1188,7 +1498,6 @@ async function onClick(ev) {
       }
       break;
     }
-    case 'logo-clear': app.s.data.brand.logo = null; app.s.save(); render(); break;
     case 'reset-settings':
       app.s.reset(app.s.data.industry);
       await useIndustry(app.s.data.industry);
@@ -1232,25 +1541,8 @@ async function onClick(ev) {
 
 function onChange(ev) {
   const el = ev.target;
-  if (el.id === 'logo-file' && el.files && el.files[0]) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      app.s.data.brand.logo = reader.result;
-      app.s.save(); render();
-    };
-    reader.readAsDataURL(el.files[0]);
-    return;
-  }
   const bind = el.dataset.bind;
   if (!bind) return;
-  if (bind === 'fontpair') {
-    const f = FONT_PAIRS[Number(el.value)];
-    if (f) {
-      app.s.data.brand.type = { display: f.display, body: f.body, google: f.google };
-      app.s.save().apply(); render();
-    }
-    return;
-  }
   if (bind.startsWith('kpi.')) {
     /* A slot in the Start here strip, set from the settings console. The same
        store the strip's own picker writes, so the two cannot disagree. */
@@ -1267,13 +1559,6 @@ function onChange(ev) {
     }
     return;
   }
-  if (bind.startsWith('pal.')) {
-    app.s.data.brand.palette[bind.slice(4)] = el.value;
-    app.s.save().apply();
-    return;
-  }
-  if (bind === 'company') { app.s.data.company = el.value; app.s.save().apply(); return; }
-  if (bind === 'brand.mono') { app.s.data.brand.mono = el.value.toUpperCase(); app.s.save(); render(); return; }
 }
 
 function onInput(ev) {
@@ -1300,20 +1585,6 @@ function onInput(ev) {
       none.textContent = q && !shown ? `Nothing called "${ev.target.value.trim()}" is on the list yet. If you use it, tell us and we will look at adding it.` : '';
     }
     return;
-  }
-  if (bind === 'accent-pick' || bind === 'accent-hex') {
-    const hex = ev.target.value;
-    if (!/^#?[0-9a-f]{6}$/i.test(hex)) return;
-    const h = hex.startsWith('#') ? hex : '#' + hex;
-    app.s.data.brand.palette.accent = h;
-    app.s.save().apply();
-    const other = document.querySelector(`[data-bind="${bind === 'accent-pick' ? 'accent-hex' : 'accent-pick'}"]`);
-    if (other) other.value = h;
-    return;
-  }
-  if (bind.startsWith('pal.')) {
-    app.s.data.brand.palette[bind.slice(4)] = ev.target.value;
-    app.s.save().apply();
   }
 }
 
@@ -1361,81 +1632,11 @@ function exportQuarters() {
   download(`${F.slug(app.s.data.company)}-quarters.csv`, csv(rows), 'text/csv');
 }
 
-/* ⛔ Matt, 2026-11-02: *"your statement and packs section is printing csv's
-   instead of PDF's"*. It was, and the page called them packs, which is a thing
-   you hand to a bank. A static page cannot write a real PDF without pulling in
-   a library, but it can PRINT one, which is how Core BI does it: a paper
-   layout the browser renders and the reader saves as PDF.
-
-   So the pack now has two honest doors. "Print or save as PDF" builds the
-   paper layout and prints it. "Figures as CSV" is named for what it is, for
-   the reader who wants the numbers in a spreadsheet rather than a document. */
-function printPack(id) {
-  const q = app.q, s = app.s, cfg = app.cfg;
-  const w = q.window();
-  const rev = q.sum('rev', w) || 1;
-  const titles = {
-    monthly: 'Monthly reporting pack', owner: 'Owner report',
-    lender: 'Lender package', board: 'Board summary',
-    ...Object.fromEntries((s.industry.packs || []).map(p => [p.id, p.name])),
-  };
-  const money = v => F.money(v);
-  const plRows = s.statement.pl.map(l => {
-    const v = q.sum(l.id, w);
-    return `<tr><td>${esc(l.name)}</td><td class="n">${money(v)}</td>
-      <td class="n">${(v / rev * 100).toFixed(1)}%</td></tr>`;
-  }).join('');
-  const bsRows = s.statement.bs.map(l =>
-    `<tr><td>${esc(l.name)}</td><td class="n">${money(q.bal(l.id))}</td></tr>`).join('');
-
-  const sheet = document.createElement('div');
-  sheet.id = 'pack-print';
-  sheet.innerHTML = `
-    <header>
-      <div>
-        <h1>${esc(titles[id] || 'Pack')}</h1>
-        <p>${esc(s.data.company)} &middot; ${esc(F.monthName(q.view.month, true))}
-          &middot; ${esc(s.data.basis.toUpperCase())}</p>
-      </div>
-      <span class="pp-mark">${esc(s.data.brand.mono || '')}</span>
-    </header>
-    <p class="pp-note">Signed off through ${esc(F.monthName(q.closed, true))}.
-      ${q.view.month > q.closed
-      ? 'This pack includes a month that is not yet signed off, and says so on every figure.'
-      : 'Every figure in this pack comes from signed-off months.'}</p>
-    <h2>${esc(s.pageName('fin-pl'))}</h2>
-    <table><thead><tr><th>Line</th><th class="n">Amount</th><th class="n">Of revenue</th></tr></thead>
-      <tbody>${plRows}</tbody></table>
-    <h2>Balance sheet <small>as of ${esc(F.monthName(q.view.month, true))}</small></h2>
-    <table><thead><tr><th>Line</th><th class="n">Amount</th></tr></thead>
-      <tbody>${bsRows}</tbody></table>
-    <footer>Generated from the same facts the pages read, so a pack and a page cannot disagree.</footer>`;
-  document.body.appendChild(sheet);
-  document.body.classList.add('printing-pack');
-  const done = () => {
-    document.body.classList.remove('printing-pack');
-    sheet.remove();
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  window.print();
-  /* a browser that never fires afterprint must not leave the sheet behind */
-  setTimeout(() => { if (sheet.isConnected) done(); }, 60000);
-}
-
+/* A pack has two honest doors (Matt, 2026-11-02): "Print or save as PDF" is the document (packs.js), and "Figures as
+   CSV" is the same pages for a reader who wants the numbers in a spreadsheet. */
 function exportPack(id) {
-  const q = app.q, s = app.s, cfg = app.cfg;
-  const w = q.window();
-  const lines = s.statement.pl;
-  const rows = [[`${s.data.company} — ${id} pack`],
-    [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
-    [`Signed off through`, q.closed], [],
-    [s.pageName('fin-pl'), 'Amount', 'Of revenue']];
-  const rev = q.sum('rev', w) || 1;
-  for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
-  rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
-  for (const l of s.statement.bs) rows.push([l.name, q.bal(l.id)]);
-  download(`${F.slug(s.data.company)}-${id}-pack-${s.data.month}.csv`, csv(rows), 'text/csv');
+  const x = Packs.rows(app.q, app.s, id);
+  if (x) download(`${F.slug(app.s.data.company)}-${id}-pack-${x.month}.csv`, csv(x.rows), 'text/csv');
 }
 
 /* ------------------------------------------------------------------- probe */
@@ -1481,6 +1682,8 @@ function api() {
     sum: (line, basis) => app.q.sum(line, app.q.window(basis || app.s.data.basis)),
     bal: line => app.q.bal(line),
     unitCount: () => app.q.units.length,
+    packs: () => Packs.packs(app.q, app.s).map(p => ({ id: p.id, pages: p.pages.map(x => x.id) })),
+    packLocks: () => Packs.locks(app.q, app.s),
     connected: () => Object.keys(app.s.data.connectors),
     /* switch one connector, as the settings console does, so a test can see a page with it off */
     connector: (id, on) => { app.s.setConnector(id, !!on); render(); return app.s.isOn(id); },

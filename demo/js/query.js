@@ -8,6 +8,40 @@
    The basis (Month, YTD, TTM, FY) is a window over months. A page that cannot
    honestly change under a basis says so rather than offering a dead button. */
 
+import * as F from './fmt.js?v=d33d7d47ef';
+/* the portal runs this file too, where there is no address bar */
+const PROSPECT = typeof location === 'object' && !!location && /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname || '');
+/* What each figure means, in the words an owner would use, for every metric that writes no note of its own
+   (Matt, 2026-12-22, on a card reading "Average basket $75.57" and nothing else: "what are these last 2 KPI's"). */
+const PLAIN = {
+  enrolled: 'Every student on the rolls this month',
+  perStudent: 'What comes in for each student over a full year',
+  staffRatio: 'Students for every person on staff',
+  salesPerSqft: 'A full year of sales for each square foot of selling space',
+  basket: 'What a customer spends each time they buy',
+  foodCost: 'Of each dollar of sales, what goes to food',
+  laborCost: 'Of each dollar of sales, what goes to wages',
+  avgCheck: 'What one guest spends on a visit',
+  splh: 'Sales for every hour your team works',
+  visits: 'Every patient visit in the period',
+  perVisit: 'What comes in for each patient visit',
+  arDays: 'How long it takes to be paid after a visit',
+  noShow: 'Of all booked appointments, how many are missed',
+  perProvider: 'Patients one provider sees in a month',
+  oee: 'Of the time machines could run, how much made good parts',
+  costPerUnit: 'What it costs to make one unit',
+  scrapRate: 'Of everything made, how much is thrown out',
+  revPerMile: 'What comes in for every mile driven',
+  costPerMile: 'What it costs to drive one mile',
+  deadhead: 'Of all miles driven, how many were empty',
+  onTime: 'Of all loads, how many arrived on time',
+  cacPayback: 'How long a new customer takes to earn back what it cost to win them',
+  burnMultiple: 'Cash spent for each new dollar of yearly revenue',
+  roomNights: 'Hotel nights booked by groups and business travelers',
+  impressions: 'How many times an ad was seen',
+  arr: 'What every subscription adds up to over a year',
+};
+
 export class Q {
   constructor(data, industry) {
     this.data = data;
@@ -15,6 +49,14 @@ export class Q {
     this.months = data.meta.months;
     /* '' when nothing is signed off yet, so every month reads tentative */
     this.closed = data.meta.closedThrough || '';
+    /* a client with no sign-off of its own: a month is final once it has ended (tenant/sources.py), so the
+       words are about the calendar, never about signatures nobody gives */
+    this.calendarClose = data.meta.closeBy === 'calendar';
+    /* closed means reconciled: the month every bank and card account is reconciled through in the ledger */
+    this.reconClose = data.meta.closeBy === 'reconciled';
+    /* the month still running cannot be reconciled yet: it is in progress, which is not a finding */
+    this.openWord = m => (this.reconClose ? (data.meta.lastFull && m > data.meta.lastFull ? 'in progress' : 'not reconciled') : this.calendarClose ? 'in progress' : 'tentative');
+    this.holding = this.reconClose ? (data.meta.reconciled || []).filter(a => a.through === this.closed).map(a => a.account) : [];
     this.entities = data.entities;
     this.allUnits = data.units;
 
@@ -94,13 +136,20 @@ export class Q {
     }).filter(m => this.months.includes(m));
   }
 
+  /* the same window one year earlier, only when every month of this window exists a year ago */
+  sameMonthsLastYear(basis = this.view.basis, month = this.view.month) {
+    const w = this.window(basis, month);
+    const ya = this.yearAgoWindow(basis, month);
+    return ya.length === w.length ? ya : [];
+  }
+
   basisMoves(page) {
     /* A position, a schedule or a roster is as-of its month and never moves. Swept
        2026-12-04: eleven pages offered the switch and read the same under all four
        windows, every HR page among them. The gate now runs that sweep. */
-    const fixed = ['fin-balance', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
+    const fixed = ['fin-balance', 'fin-cash', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
       'ops-watch', 'ops-units', 'ops-grid', 'ops-season',
-      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance'];
+      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance', 'stay-calendar', 'stay-books', 'fin-fit', 'bk-home'];
     /* ponytail: the second operations page is a different page in each industry, and in
        these three it is a schedule. A page function could declare it if a fourth joins. */
     if (page === 'ops-second') return !['construction', 'industrial', 'tech'].includes(this.ind.id);
@@ -207,17 +256,29 @@ export class Q {
     return this.sum('cor', months);
   }
 
+  /* What the job management system holds for one unit (RFIs, submittals, changes, schedule, team,
+     photos), or null when nothing is connected that sends it. */
+  system(id) {
+    const sys = this.data.systems || {};
+    for (const k of Object.keys(sys)) if (sys[k] && sys[k][id]) return { source: k, ...sys[k][id] };
+    return null;
+  }
+
   /* --------------------------------------------------------------- KPIs */
 
   /* Every metric this industry resolves: its own, plus the ones every company
      has. A picker offers exactly this and nothing else, so a client cannot
      choose a figure that would render as a dash. */
   kpiIds() {
-    const universal = ['revenue', 'grossMargin', 'cashDays'];
+    const universal = ['revenue', 'grossMargin', 'netIncome', 'cashDays'];
+    /* a company that books no direct cost (a landlord, a host) has a gross margin of exactly 100%, which says
+       nothing: its figure is what is left after everything, so net income stands in gross margin's place */
+    const direct = this.months.some(m => Math.abs(this.cost([m])) > 0.005);
     /* days of cash needs a cash balance. A view cut without one would read a confident 0 days */
     const hasCash = (this.data.bs || []).some(r => r.l === 'cash');
-    return [...new Set([...(this.ind.kpis || []), ...universal])].filter(id => {
+    return [...new Set([...(this.ind.kpis || []).flatMap(id => (id === 'grossMargin' && !direct ? ['netIncome'] : [id])), ...universal])].filter(id => {
       if (id === 'cashDays' && !hasCash) return false;
+      if (id === 'grossMargin' && !direct) return false;
       try { const k = this.kpi(id); return k && Number.isFinite(k.value); }
       catch (err) { return false; }
     });
@@ -228,15 +289,19 @@ export class Q {
     const p = this.priorWindow(basis, month);
     const annual = 12 / Math.max(1, w.length);
     const K = (label, value, display, extra = {}) =>
-      ({ id, label, value, display, ...extra });
+      ({ id, label, value, display, note: PLAIN[id], ...extra });
 
     switch (id) {
       case 'revenue': {
-        const v = this.revenue(w), pv = this.revenue(p);
+        /* against the same months last year, only when last year holds every one of them: priorWindow
+           compared Jan-Oct against Mar-Dec while calling it the same months last year (AG, 2026-12-15) */
+        const ya = this.sameMonthsLastYear(basis, month);
+        const v = this.revenue(w), pv = ya.length ? this.revenue(ya) : 0;
         const d = pct(v, pv);
+        const unit = w.length === 1 ? 'month' : 'months';
         return K('Revenue', v, 'usd', { delta: d, spark: this.series('rev', this.months.slice(-12)),
           sparkOf: 'Revenue by month', sparkDisplay: 'usd',
-          note: pv && Number.isFinite(d) ? `${d >= 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}% on the same months last year` : 'Everything earned in the period' });
+          note: pv && Number.isFinite(d) ? `${d >= 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}% on the same ${unit} last year` : 'Everything earned in the period' });
       }
       case 'grossMargin': {
         const r = this.revenue(w), c = this.cost(w);
@@ -247,12 +312,43 @@ export class Q {
           note: 'Of each dollar earned, what is left after direct cost', sparkOf: 'Margin by month', sparkDisplay: 'pct',
           spark: this.months.slice(-12).map(m => { const mr = this.revenue([m]); return mr ? (mr - this.cost([m])) / mr * 100 : 0; }) });
       }
+      case 'netIncome': {
+        const v = this.sum('ni', w), pv = this.sum('ni', p), r = this.revenue(w);
+        return K('Net income', v, 'usd', { delta: pv ? pct(v, pv) : NaN, spark: this.series('ni', this.months.slice(-12)),
+          sparkOf: 'Net income by month', sparkDisplay: 'usd',
+          note: r ? `${(v / r * 100).toFixed(1)}% of revenue, after every cost` : 'What is left after every cost' });
+      }
       case 'cashDays': {
         const cash = this.bal('cash', month);
-        const spend = (this.sum('cor', w) + this.sum('oh', w)) / Math.max(1, w.length) / 30.4;
+        /* trailing twelve months of running costs so runway is one figure across Home, Finance, Cash, Brief and Watch */
+        const tw = this.window('ttm', month);
+        const spend = (this.sum('cor', tw) + this.sum('oh', tw)) / Math.max(1, tw.length) / 30.4;
         return K('Days of cash', spend ? cash / spend : 0, 'days',
-          { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)),
+          { note: `Cash at the end of ${['January','February','March','April','May','June','July','August','September','October','November','December'][Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}, divided by what a day costs to run`, spark: this.months.slice(-12).map(m => this.bal('cash', m)),
             sparkOf: 'Cash on hand by month', sparkDisplay: 'usd' });
+      }
+      /* Read from the job management system (Procore), for a client whose ledger is not connected
+         yet: what is under contract, and the questions and changes still open on the jobs in view. */
+      case 'contracted': {
+        const open = this.units.filter(u => u.status !== 'Complete');
+        let t = 0;
+        for (const u of open) t += this.fact(u.id, 'contract', month) || 0;
+        return K('Under contract', round2(t), 'usd', { note: `${open.length} open ${this.ind.unit.many}` });
+      }
+      case 'openRfis': case 'lateRfis': case 'openChanges': {
+        const today = new Date().toISOString().slice(0, 10);
+        let n = 0, jobs = 0;
+        for (const u of this.units) {
+          const j = this.system(u.id);
+          if (!j) continue;
+          const c = id === 'openChanges'
+            ? (j.changeEvents || []).filter(e => /^(open|pending)/i.test(e.status)).length
+            : (j.rfis || []).filter(r => /^(open|draft)/i.test(r.status) && (id === 'openRfis' || (r.due && r.due < today))).length;
+          n += c; if (c) jobs++;
+        }
+        const label = { openRfis: 'Open RFIs', lateRfis: 'RFIs past due', openChanges: 'Open change events' }[id];
+        return K(label, n, 'num', { good: id === 'openRfis' ? undefined : n === 0,
+          note: n ? `Across ${jobs} ${jobs === 1 ? this.ind.unit.one : this.ind.unit.many}` : 'None open' });
       }
       case 'backlog': {
         const open = this.units.filter(u => u.status !== 'Complete');
@@ -265,6 +361,8 @@ export class Q {
       }
       case 'overUnder': {
         const billed = this.factAt('billed', month), earned = this.factAt('earned', month);
+        /* an owner reads "$970K of work not yet invoiced", never "-$970K billed ahead" */
+        if (PROSPECT && billed < earned) return K('Work not yet invoiced', round2(earned - billed), 'usd', { good: false, note: 'Finished, and still to be billed' });
         return K('Billed ahead of work', round2(billed - earned), 'usd',
           { good: billed - earned >= 0, note: 'Positive is billed ahead, negative is work not yet invoiced' });
       }
@@ -325,13 +423,13 @@ export class Q {
         const ms = new Set(w);
         const rows = t.monthly.filter(r => ms.has(r.m));
         return K('Hotel occupancy', rows.length ? rows.reduce((a, r) => a + r.occupancy, 0) / rows.length : 0, 'pct',
-          { note: `${fmtInt(t.anchor.rooms)} rooms in ${fmtInt(t.anchor.hotels)} hotels` });
+          { note: `${F.plural(t.anchor.rooms, 'room', 'rooms')} in ${F.plural(t.anchor.hotels, 'hotel', 'hotels')}` });
       }
       case 'enrolled':
         return K('Students enrolled', this.factAt('enrolled', month), 'num');
       case 'fillRate': {
         const e = this.factAt('enrolled', month), c = this.factAt('capacity', month);
-        return K('Seats filled', c ? e / c * 100 : 0, 'pct', { note: `${fmtInt(c - e)} seats open` });
+        return K('Seats filled', c ? e / c * 100 : 0, 'pct', { note: `${F.plural(fmtInt(c - e), 'seat', 'seats')} open` });
       }
       case 'perStudent': {
         const e = this.factAt('enrolled', month);
@@ -345,7 +443,7 @@ export class Q {
       case 'salesPerSqft': {
         const sq = this.factAt('sqft', month);
         const r = this.revenue(w) * annual;
-        return K('Sales per sq ft', sq ? r / sq : 0, 'usdExact', { note: 'Annualised, selling area only' });
+        return K('Sales per sq ft', sq ? r / sq : 0, 'usdExact');
       }
       case 'basket': {
         const sales = this.factSum('sales', w);
@@ -357,12 +455,15 @@ export class Q {
             tx += t * c;
           }
         }
-        return K('Average basket', tx ? sales / tx : 0, 'usdExact');
+        return K(this.ind.online ? 'Average order' : 'Average sale', tx ? sales / tx : 0, 'usdExact');
       }
       case 'stockTurn': {
         const inv = this.bal('inv', month);
         const cogs = this.sum('cor', w) * annual;
-        return K('Stock turn', inv ? cogs / inv : 0, 'ratio', { note: 'Annualised cost of sales over inventory' });
+        const t = inv ? cogs / inv : 0, days = t > 0 ? Math.round(365 / t) : 0;
+        return K('Inventory turns', t, 'ratio', {
+          note: days ? `At this pace, everything in stock sells through about every ${F.plural(days, 'day', 'days')}` : 'How many times a year everything in stock sells through',
+          spark: this.balSeries('inv', this.months.slice(-12)), sparkOf: 'Stock on hand by month', sparkDisplay: 'usd' });
       }
       /* Restaurants. Food and labor are read off the locations, which the
          generator ties to the ledger's cost of sales and labor lines, so the
@@ -374,7 +475,7 @@ export class Q {
         const v = s ? (this.factSum('foodUsd', w) + this.factSum('laborUsd', w)) / s * 100 : 0;
         const was = pv ? (this.factSum('foodUsd', p) + this.factSum('laborUsd', p)) / pv * 100 : NaN;
         return K('Prime cost', v, 'pct', { invert: true, delta: v - was, deltaUnit: 'pp',
-          note: 'Food and labor as a share of sales' });
+          note: 'Food and labor as a share of sales. Target 60% or less' });
       }
       case 'foodCost': {
         const s = this.factSum('sales', w);
@@ -425,7 +526,7 @@ export class Q {
       }
       case 'collectRate':
         return K('Collection rate', this.factAvg('collect', month, this.units, 'visits'), 'pct',
-          { note: 'Collected against what payers allowed' });
+          { note: 'Collected against what insurers and patients owed' });
       case 'arDays':
         return K('Days in A/R', this.factAvg('arDays', month, this.units, 'visits'), 'days', { invert: true });
       case 'noShow':
@@ -438,7 +539,7 @@ export class Q {
         return K('OEE', this.factAvg('oee', month, this.units, 'hoursAvl'), 'pct');
       case 'costPerUnit': {
         const made = this.factSum('produced', w) - this.factSum('scrap', w);
-        return K('Cost per unit', made ? this.cost(w) / made : 0, 'usdExact');
+        return K('Cost per unit', made ? this.cost(w) / made : 0, 'usdExact', { invert: true });
       }
       case 'scrapRate': {
         const made = this.factSum('produced', w), scrap = this.factSum('scrap', w);
@@ -471,7 +572,7 @@ export class Q {
           expansion += this.factSum('newArr', [m]) * 0.35;
         }
         return K('Net revenue retention', prev ? (prev - churn + expansion) / prev * 100 : 0, 'pct',
-          { note: 'Expansion taken as 35% of new ARR, a stated sample assumption' });
+          { note: 'What customers of a year ago pay now, against then. Assumes 35% of new ARR came from them' });
       }
       case 'cacPayback': {
         const seats = this.factAt('seats', month);
@@ -488,8 +589,8 @@ export class Q {
         return K('Burn multiple', netNew ? -ni / netNew : 0, 'ratio', { invert: true });
       }
       case 'ruleOf40': {
-        const r = this.revenue(w), ya = this.revenue(this.yearAgoWindow(basis, month));
-        const growth = ya ? (r - ya) / ya * 100 : 0;
+        const r = this.revenue(w), yaW = this.sameMonthsLastYear(basis, month), ya = yaW.length ? this.revenue(yaW) : 0;
+        const growth = ya ? (r - ya) / Math.abs(ya) * 100 : 0;
         const margin = r ? this.sum('ebitda', w) / r * 100 : 0;
         return K('Rule of 40', growth + margin, 'pct',
           { note: `${growth.toFixed(0)}% growth plus ${margin.toFixed(0)}% EBITDA margin` });

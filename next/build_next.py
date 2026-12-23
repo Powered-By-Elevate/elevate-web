@@ -549,8 +549,8 @@ def build():
 <div class="rv"><a class="btn btn--teal" href="dashboard.html">Take the tour</a></div><p class="dash__note rv">Figures from the demo school network in the demo.</p></div>
 <div class="lap"><div class="devwrap devwrap--laptop">{device("laptop", "bi-desk-education-home.jpg", 1280, "The Elevate BI dashboard on a demo school network")}</div>
 <div class="stat stat--a"><small>Revenue</small><b data-to="21.9" data-dec="1" data-pre="$" data-suf="M">$21.9M</b><em>Year to date</em></div>
-<div class="stat stat--b"><small>Seats filled</small><b data-to="86.6" data-dec="1" data-suf="%">86.6%</b><em>Across six campuses</em></div>
-<div class="stat stat--c"><small>Students enrolled</small><b data-to="2582">2,582</b><em>Read from the SIS</em></div></div></div></section>
+<div class="stat stat--b"><small>Seats filled</small><b data-to="85.9" data-dec="1" data-suf="%">85.9%</b><em>Across six campuses</em></div>
+<div class="stat stat--c"><small>Students enrolled</small><b data-to="2561">2,561</b><em>Read from the SIS</em></div></div></div></section>
 
 <section class="team"><div class="shell"><div class="team__head"><span class="eyebrow rv">The team</span><h2 class="h2 rv">The people <em>behind the numbers.</em></h2></div>
 <div class="people">{team}</div></div></section>
