@@ -319,3 +319,67 @@ body.scrolled #bar::before { opacity: 1; }
   }
   .strip-item, .verdict, .set-card, .conn-card { box-shadow: none; }
 }
+
+/* --- another ground: the ledger ----------------------------------------------
+   A product built on the Hub may ask for its own ground (settings: tenant.ground), so it does not wear
+   the sky, the dot grid and the light trail, which are Elevate's. This one is a bookkeeper's columnar pad:
+   warm paper, ruled lines that fade out down the page head, a double margin rule, and the line under the
+   pointer picked out the way a finger follows a row. Nothing in it moves content, and with no pointer or
+   with reduced motion it is simply ruled paper. Every colour still derives from the client's brand. */
+:root[data-ground="ledger"] {
+  --sky-0: color-mix(in srgb, var(--tint) 22%, #fdfbf6);
+  --sky-1: color-mix(in srgb, var(--tint) 34%, #faf7f0);
+  --sky-2: color-mix(in srgb, var(--tint) 46%, #f7f3ea);
+  --rule: color-mix(in srgb, var(--navy) 10%, transparent);
+  --margin-rule: color-mix(in srgb, #c9a45c 62%, transparent);
+  --row: color-mix(in srgb, #c9a45c 26%, transparent);
+  --lift: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--navy) 11%, transparent),
+    0 1px 2px color-mix(in srgb, var(--navy) 6%, transparent), 0 10px 22px -16px color-mix(in srgb, var(--navy) 30%, transparent);
+  --lift-up: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--navy) 16%, transparent),
+    0 2px 4px color-mix(in srgb, var(--navy) 7%, transparent), 0 14px 26px -16px color-mix(in srgb, var(--navy) 38%, transparent);
+}
+:root[data-theme="dark"][data-ground="ledger"] {
+  --sky-0: color-mix(in srgb, var(--navy) 40%, #0c1311);
+  --sky-1: color-mix(in srgb, var(--navy) 26%, #0b1210);
+  --sky-2: color-mix(in srgb, var(--navy) 16%, #0a100e);
+  --rule: color-mix(in srgb, var(--accent-lift) 15%, transparent);
+  --margin-rule: color-mix(in srgb, #c9a45c 40%, transparent);
+  --row: color-mix(in srgb, #c9a45c 16%, transparent);
+  --lift: inset 0 1px 0 rgba(255, 255, 255, .04), 0 0 0 1px color-mix(in srgb, var(--accent-lift) 18%, transparent), 0 12px 26px -16px rgba(0, 0, 0, .7);
+  --lift-up: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 0 1px color-mix(in srgb, var(--accent-lift) 26%, transparent), 0 16px 30px -16px rgba(0, 0, 0, .8);
+}
+:root[data-ground="ledger"] body { background: var(--sky-2); }
+:root[data-ground="ledger"] .dots,
+:root[data-ground="ledger"] .dots-lit,
+:root[data-ground="ledger"] .trail { display: none; }
+:root[data-ground="ledger"] #deco { height: 532px; }
+:root[data-ground="ledger"] #deco::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(var(--margin-rule), var(--margin-rule)) right 10px top / 1px 100% no-repeat,
+    linear-gradient(var(--margin-rule), var(--margin-rule)) right 15px top / 1px 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 27px, var(--rule) 27px 28px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 170px, transparent 500px);
+  mask-image: linear-gradient(180deg, #000 0, #000 170px, transparent 500px);
+}
+:root[data-ground="ledger"] #deco::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 28px; opacity: 0;
+  top: round(down, var(--my, -56px), 28px);
+  background: radial-gradient(520px 100% at var(--mx, 70%) 50%, var(--row), transparent 72%);
+  transition: opacity .5s var(--hov), top .12s var(--hov);
+  -webkit-mask-image: linear-gradient(180deg, #000, #000); mask-image: linear-gradient(180deg, #000, #000);
+}
+:root[data-ground="ledger"] #deco.is-lit::after { opacity: 1; transition-duration: .2s, .12s; }
+@media (prefers-reduced-motion: reduce) { :root[data-ground="ledger"] #deco::after { display: none; } }
+@media (max-width: 720px) {
+  :root[data-ground="ledger"] #deco::before { background:
+    linear-gradient(var(--margin-rule), var(--margin-rule)) right 5px top / 1px 100% no-repeat,
+    linear-gradient(var(--margin-rule), var(--margin-rule)) right 9px top / 1px 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 27px, var(--rule) 27px 28px); }
+}
+/* the rail is the pad's cover: faint ruled lines in place of the dot grid, and a brass edge where it meets the page */
+:root[data-ground="ledger"] #rail::before {
+  background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(255, 255, 255, .05) 27px 28px);
+  background-size: auto; opacity: 1;
+}
+:root[data-ground="ledger"] #rail { box-shadow: inset -1px 0 0 color-mix(in srgb, #c9a45c 45%, transparent); }

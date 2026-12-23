@@ -1,0 +1,605 @@
+/* The modern look (brand `look: "modern"`, or `?look=modern` to preview it on any Hub).
+   Matt, 2026-12-10, on the TNC and TNK12 pipeline documents: "those designs and styles should be
+   our new standard going forward", then of the dashboards: "i feel like we can bring them more
+   into the modern world". What that standard is, carried onto the page: a bright band in the
+   client's own colours at the top, figures as separate round tiles, round panels lifted on a soft
+   shadow, pills, and a clean ground with no ruled lines and no dot grid.
+   Every rule is scoped to :root[data-look="modern"], so a Hub without the flag is untouched, and
+   every colour still derives from the client's brand. Text on the band is white on a mix that is
+   never lighter than the brand's dark colour allows (the band stops short of the bare accent,
+   which for a light brand colour would not carry white text). */
+
+/* --- the ground ------------------------------------------------------------ */
+:root[data-look="modern"] #deco { display: none; }
+:root[data-look="modern"]:not([data-theme="dark"]) body,
+:root[data-look="modern"][data-ground="ledger"]:not([data-theme="dark"]) body { background: color-mix(in srgb, var(--tint) 38%, #f3f4f6); }
+:root[data-look="modern"] { --m-r: 22px; --m-band-a: var(--navy); --m-band-b: color-mix(in srgb, var(--accent) 62%, var(--navy));
+  --m-lift: 0 1px 2px color-mix(in srgb, var(--navy) 6%, transparent), 0 14px 34px -14px color-mix(in srgb, var(--navy) 22%, transparent); }
+
+/* --- the band: the page's head, in the client's colours --------------------- */
+:root[data-look="modern"] .cm-head,
+:root[data-look="modern"] .page-head {
+  position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 26px;
+  padding: clamp(22px, 3vw, 34px) clamp(22px, 3.2vw, 38px); margin: 4px 0 0; color: #fff;
+  background: linear-gradient(115deg, var(--m-band-a) 0%, color-mix(in srgb, var(--m-band-a) 55%, var(--m-band-b)) 46%, var(--m-band-b) 100%);
+  box-shadow: var(--m-lift);
+}
+:root[data-look="modern"] .page-head { margin: 8px 0 18px; }
+:root[data-look="modern"] .cm-head::after,
+:root[data-look="modern"] .page-head::after { content: ""; position: absolute; z-index: -1; inset: auto; right: -70px; top: -150px; left: auto; bottom: auto;
+  width: 320px; height: 320px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); opacity: 1; }
+:root[data-look="modern"] .cm-head::before,
+:root[data-look="modern"] .page-head::before { content: ""; position: absolute; z-index: -1; right: 170px; bottom: -120px;
+  width: 160px; height: 160px; border-radius: 50%; background: var(--accent-lift, var(--accent)); opacity: .85; }
+:root[data-look="modern"] .cm-h1,
+:root[data-look="modern"] .page-title { color: #fff; }
+:root[data-look="modern"] .cm-h1 { font-size: clamp(28px, 3.4vw, 42px); }
+:root[data-look="modern"] .cm-line,
+:root[data-look="modern"] .page-answer { color: rgba(255, 255, 255, .92); }
+:root[data-look="modern"] .cm-line b, :root[data-look="modern"] .page-answer b { color: #fff; }
+:root[data-look="modern"] .cm-line .cm-up, :root[data-look="modern"] .cm-line .cm-down { color: #fff; }
+:root[data-look="modern"] .cm-head .cm-eyebrow,
+:root[data-look="modern"] .page-eyebrow,
+:root[data-look="modern"] .cm-stamp,
+:root[data-look="modern"] .cm-src { color: rgba(255, 255, 255, .84); }
+:root[data-look="modern"] .cm-head a, :root[data-look="modern"] .page-head a { color: #fff; }
+:root[data-look="modern"] .cm-mark { width: 64px; height: 64px; background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+:root[data-look="modern"] .cm-src .dot { box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); }
+
+/* --- figures: separate round tiles, the first in the brand's dark colour ---- */
+:root[data-look="modern"] .cm-figs,
+:root[data-look="modern"] .st-tiles { gap: 12px; background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+:root[data-look="modern"] .cm-fig { border-radius: 20px; box-shadow: var(--m-lift); }
+:root[data-look="modern"] .cm-fig::before { display: none; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child,
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child { background: var(--navy); color: #fff; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child :is(.cm-v, .cm-eyebrow, .cm-sub, .cm-sub b, .st-from, .st-d),
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child :is(.cm-v, .cm-eyebrow, .cm-sub, .cm-sub b, .st-from, .st-d) { color: #fff; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child :is(.cm-eyebrow, .cm-sub, .st-from),
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child :is(.cm-eyebrow, .cm-sub, .st-from) { opacity: .86; }
+:root[data-look="modern"]:not([data-theme="dark"]) .cm-figs > .cm-fig:nth-child(2),
+:root[data-look="modern"]:not([data-theme="dark"]) .st-tiles > .cm-fig:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
+:root[data-look="modern"] .cm-fig:has(.cm-fig-go):hover,
+:root[data-look="modern"] .st-tiles .cm-fig[data-act]:hover { transform: translateY(-2px); }
+:root[data-look="modern"] .cm-fig { transition: transform .18s cubic-bezier(.2, .7, .2, 1), background .18s ease; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child:hover,
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child:hover { background: color-mix(in srgb, var(--navy) 88%, #fff); }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child:has(.cm-fig-go)::after { color: #fff; border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .12); }
+@media (max-width: 900px) { :root[data-look="modern"] .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --- panels and cards: round, lifted, no hairline box ----------------------- */
+:root[data-look="modern"] .cm-card,
+:root[data-look="modern"] .panel { border: 0; border-radius: var(--m-r); box-shadow: var(--m-lift); }
+:root[data-look="modern"] .cm-h2::before { border-radius: 999px; }
+:root[data-look="modern"] .btn, :root[data-look="modern"] .pill { border-radius: 999px; }
+:root[data-look="modern"] .cm-card .pf-row, :root[data-look="modern"] .cm-card .tk, :root[data-look="modern"] .cm-card .fold-item { border-radius: 16px; }
+
+/* --- notices take the brand's colour, not amber ----------------------------- */
+:root[data-look="modern"] .bk-alert { border-radius: 20px; border: 0; background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  box-shadow: inset 5px 0 0 var(--accent), var(--m-lift); }
+:root[data-look="modern"] .bk-steps li svg { color: var(--accent-ink, var(--accent)); }
+:root[data-look="modern"] #demo-note { border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--paper)); color: var(--ink); }
+
+/* --- paper: the band prints as plain ink ------------------------------------ */
+@media print {
+  :root[data-look="modern"] .cm-head, :root[data-look="modern"] .page-head { background: none; color: #000; box-shadow: none; padding: 0; border-radius: 0; }
+  :root[data-look="modern"] .cm-head::before, :root[data-look="modern"] .cm-head::after, :root[data-look="modern"] .page-head::before, :root[data-look="modern"] .page-head::after { display: none; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title, .cm-line, .page-answer, .cm-line b, .cm-eyebrow, .page-eyebrow, .cm-stamp, .cm-src) { color: #000 !important; }
+  :root[data-look="modern"] .cm-figs > .cm-fig:first-child, :root[data-look="modern"] .st-tiles > .cm-fig:first-child { background: none; }
+  :root[data-look="modern"] .cm-figs > .cm-fig:first-child *, :root[data-look="modern"] .st-tiles > .cm-fig:first-child * { color: #000 !important; }
+}
+
+/* --- the standard home's figure strip, the same tiles ------------------------ */
+:root[data-look="modern"] .cm-strip .strip { gap: 12px; background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+:root[data-look="modern"] .cm-strip .strip-item { border-radius: 20px; box-shadow: var(--m-lift); transition: transform .18s cubic-bezier(.2, .7, .2, 1); }
+:root[data-look="modern"] .cm-strip .strip-item.pickable:hover { transform: translateY(-2px); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child { background: var(--navy); color: #fff; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child, :root[data-look="modern"] .cm-strip .strip-item:first-child * { color: #fff; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child > :not(.strip-value):not(.fig-open):not(.strip-label) { border-color: rgba(255, 255, 255, .25); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-open { border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .1); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .strip-note { opacity: .88; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child svg :is(path, polyline, line)[stroke] { stroke: #fff; }
+:root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
+@media (max-width: 900px) { :root[data-look="modern"] .cm-strip .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print { :root[data-look="modern"] .cm-strip .strip-item:first-child { background: none; } :root[data-look="modern"] .cm-strip .strip-item:first-child * { color: #000 !important; } }
+
+/* ===========================================================================
+   Round two (Matt, 2026-12-10): "how can we take that and make it across every object and how those
+   objects interact and mouse hover and pip data and just making it feel really modern and interactive".
+   The Hub already answers a hover with figures (chart.js, the readout) and settles sections on scroll
+   (world.js). This makes those answers look and move like the rest of the look, and gives the same
+   response to every object that can be opened. Motion is transform and opacity only, so nothing here
+   moves content, and all of it stops for a reader who asks for reduced motion.
+   ========================================================================== */
+:root[data-look="modern"] { --m-ease: cubic-bezier(.2, .7, .2, 1); }
+
+/* --- the readout: a dark glass card that follows the cursor ------------------ */
+:root[data-look="modern"] .hoverout { padding: 12px 14px; border-radius: 16px; min-width: 170px;
+  background: color-mix(in srgb, var(--navy) 90%, transparent); color: #fff;
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--navy) 60%, transparent), inset 0 0 0 1px rgba(255, 255, 255, .1);
+  animation: m-pop .14s var(--m-ease) both; transition: left .06s linear, top .06s linear; }
+:root[data-look="modern"] .hoverout > b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .78); font-weight: 600; }
+:root[data-look="modern"] .hoverout .ro-rows > div, :root[data-look="modern"] .hoverout .ro-row > span { color: rgba(255, 255, 255, .86); }
+:root[data-look="modern"] .hoverout .ro-row > em { color: #fff; font-size: 14px; }
+:root[data-look="modern"] .hoverout .ro-row > i { border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
+:root[data-look="modern"] .hoverout, :root[data-look="modern"] .hoverout * { color-scheme: dark; }
+@keyframes m-pop { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* --- charts: the mark under the cursor stands out, its neighbours step back --- */
+:root[data-look="modern"] svg [data-r] { transition: opacity .14s ease, filter .14s ease; }
+:root[data-look="modern"] svg g:has(> [data-r]:hover) > [data-r]:not(:hover) { opacity: .38; }
+:root[data-look="modern"] svg [data-r]:hover { filter: brightness(1.08) saturate(1.15); }
+:root[data-look="modern"] .hover-line { stroke: var(--accent); stroke-dasharray: none; stroke-width: 1.5; opacity: .55; }
+:root[data-look="modern"] svg .pt { transition: r .12s var(--m-ease); }
+:root[data-look="modern"] .cm-card svg rect:not(.hit) { rx: 5px; }
+
+/* --- every object that opens answers the same way: it lifts and its arrow moves --- */
+:root[data-look="modern"] :is(.cm-task, .cm-door, .cm-card .pf-row, .cm-card .fold-item, .cm-card .org-card, .st-card, .row-item[data-click]) {
+  transition: transform .2s var(--m-ease), box-shadow .2s var(--m-ease), border-color .16s ease, background .16s ease; }
+:root[data-look="modern"] :is(.cm-task:not(.is-static):not(.is-still), .cm-door, .cm-card .pf-row, .cm-card .org-card, .st-card, .row-item[data-click]):hover {
+  transform: translateY(-2px); box-shadow: var(--m-lift); }
+:root[data-look="modern"] :is(.cm-task, .cm-door, .cm-card .pf-row, .cm-card .tk) { border-radius: 16px; }
+:root[data-look="modern"] .cm-task .go, :root[data-look="modern"] .cm-door::after, :root[data-look="modern"] .cm-card .pf-row::after { border-radius: 999px; transition: transform .2s var(--m-ease), background .16s ease, color .16s ease; }
+:root[data-look="modern"] .cm-task:hover .go { transform: translateX(3px); }
+:root[data-look="modern"] .cm-door:hover::after { transform: translateX(3px); }
+:root[data-look="modern"] .cm-card .t tbody tr { transition: background .14s ease; }
+:root[data-look="modern"] .cm-card .t tr[data-click]:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+:root[data-look="modern"] .cm-card .t tr[data-click] td:last-child::after { display: inline-block; transition: transform .2s var(--m-ease); }
+:root[data-look="modern"] .cm-card .t tr[data-click]:hover td:last-child::after { transform: translateX(4px); }
+:root[data-look="modern"] .tag { border-radius: 999px; }
+
+/* --- the rail: the open place is a pill with the brand's light on its edge ---- */
+:root[data-look="modern"] #rail .place { border-radius: 14px; transition: background .18s ease, transform .18s var(--m-ease), color .16s ease; }
+:root[data-look="modern"] #rail .place:hover { transform: translateX(2px); }
+:root[data-look="modern"] #rail .place[aria-current="true"] { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+:root[data-look="modern"] #rail .place .place-ico { transition: transform .22s var(--m-ease); }
+:root[data-look="modern"] #rail .place:hover .place-ico { transform: scale(1.12); }
+:root[data-look="modern"] #rail .rail-mark { border-radius: 14px; }
+:root[data-look="modern"] #rail .rail-switch { border-radius: 999px; transition: background .16s ease, transform .18s var(--m-ease); }
+:root[data-look="modern"] #rail .rail-switch:hover { transform: translateY(-1px); }
+
+/* --- the top bar: pills that answer the pointer ------------------------------- */
+:root[data-look="modern"] #bar .pill, :root[data-look="modern"] #bar .basis { transition: transform .18s var(--m-ease), box-shadow .18s ease, border-color .16s ease; }
+:root[data-look="modern"] #bar .pill:not(.pill-still):hover { transform: translateY(-1px); }
+:root[data-look="modern"] #bar .basis { border-radius: 999px; overflow: hidden; }
+:root[data-look="modern"] #bar .basis button { transition: background .18s ease, color .16s ease; }
+:root[data-look="modern"] .btn { transition: transform .16s var(--m-ease), box-shadow .16s ease, background .16s ease; }
+:root[data-look="modern"] .btn:not([disabled]):hover { transform: translateY(-1px); }
+:root[data-look="modern"] .btn:not([disabled]):active { transform: translateY(1px) scale(.98); }
+:root[data-look="modern"] .menu { border-radius: 18px; animation: m-pop .16s var(--m-ease) both; transform-origin: top left; }
+:root[data-look="modern"] .menu :is(button, a) { border-radius: 10px; }
+
+/* --- arriving: the band slides in, the tiles rise one after another ------------ */
+:root[data-look="modern"] #page.enter :is(.cm-head, .page-head) { animation: m-band .5s var(--m-ease) backwards; }
+:root[data-look="modern"] #page.enter :is(.cm-figs, .st-tiles) > .cm-fig,
+:root[data-look="modern"] #page.enter .cm-strip .strip-item { animation: m-rise .46s var(--m-ease) backwards; animation-delay: calc(60ms * var(--mi, 0) + 90ms); }
+:root[data-look="modern"] #page.enter .cm-card { animation: m-rise .5s var(--m-ease) backwards; animation-delay: calc(70ms * var(--mc, 0) + 220ms); }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(1), :root[data-look="modern"] .strip-item:nth-child(1) { --mi: 0; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(2), :root[data-look="modern"] .strip-item:nth-child(2) { --mi: 1; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(3), :root[data-look="modern"] .strip-item:nth-child(3) { --mi: 2; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(4), :root[data-look="modern"] .strip-item:nth-child(4) { --mi: 3; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(5) { --mi: 4; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(6) { --mi: 5; }
+:root[data-look="modern"] .cm > .cm-card:nth-of-type(1) { --mc: 0; } :root[data-look="modern"] .cm > .cm-card:nth-of-type(2) { --mc: 1; }
+:root[data-look="modern"] .cm > .cm-card:nth-of-type(3) { --mc: 2; } :root[data-look="modern"] .cm > .cm-card:nth-of-type(n+4) { --mc: 3; }
+@keyframes m-band { from { opacity: 0; transform: translateY(-10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* a figure that is counting up keeps its width, so the tile beside it does not shift */
+:root[data-look="modern"] [data-counting] { font-variant-numeric: tabular-nums lining-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"] *, :root[data-look="modern"] *::before, :root[data-look="modern"] *::after { animation: none !important; transition: none !important; }
+  :root[data-look="modern"] :is(.cm-task, .cm-door, .pf-row, .org-card, .st-card, .row-item, .btn, .pill, .place, .cm-fig, .strip-item):hover { transform: none !important; }
+}
+@media print { :root[data-look="modern"] * { animation: none !important; } }
+
+/* ===========================================================================
+   Round three (Matt, 2026-12-10): "make sure that you are making every object feel more modern, more
+   design forward, less analytical and more new age graphic design. i think you can take this so much
+   more forward". Bigger type, colour as shape, soft gradients, round everything, and charts drawn as
+   graphics: fat round bars, thick lines, no ruled grid.
+   ========================================================================== */
+
+/* --- the ground: soft colour fields behind the page, in the client's own colours --- */
+:root[data-look="modern"]:not([data-theme="dark"]) #main { background:
+  radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+  radial-gradient(720px 460px at -6% 38%, color-mix(in srgb, var(--accent-lift, var(--accent)) 13%, transparent), transparent 72%),
+  radial-gradient(800px 520px at 88% 96%, color-mix(in srgb, var(--navy) 9%, transparent), transparent 70%); }
+:root[data-look="modern"][data-theme="dark"] #main { background:
+  radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+  radial-gradient(720px 460px at -6% 40%, color-mix(in srgb, var(--accent-lift, var(--accent)) 12%, transparent), transparent 72%); }
+
+/* --- the rail: a colour field of its own, with a soft shape in it --------------- */
+:root[data-look="modern"] #rail { background: linear-gradient(170deg, var(--navy) 0%, color-mix(in srgb, var(--navy) 78%, var(--accent)) 100%); overflow: hidden; }
+:root[data-look="modern"] #rail::before { display: block; content: ""; position: absolute; inset: auto; left: -90px; bottom: 90px; width: 260px; height: 260px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-lift, var(--accent)) 26%, transparent); filter: blur(6px); opacity: .5; pointer-events: none; }
+:root[data-look="modern"] #rail > * { position: relative; }
+:root[data-look="modern"] #rail .place { padding-top: 11px; padding-bottom: 11px; font-size: 14.5px; }
+:root[data-look="modern"] #rail .place[aria-current="true"] { background: #fff; color: var(--navy); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .45); }
+:root[data-look="modern"] #rail .place[aria-current="true"] .place-count { color: color-mix(in srgb, var(--navy) 60%, transparent); }
+:root[data-look="modern"] #rail .place[aria-current="true"]::before { display: none; }
+:root[data-look="modern"] #rail .place-sub { border-left: 0; margin-left: 12px; }
+:root[data-look="modern"] #rail .place-sub :is(a, button)[aria-current="true"] { background: rgba(255, 255, 255, .16); border-radius: 12px; }
+
+/* --- the band: larger, with a second colour running through it ------------------- */
+:root[data-look="modern"] .cm-head, :root[data-look="modern"] .page-head { border-radius: 30px; padding: clamp(26px, 3.4vw, 44px) clamp(24px, 3.4vw, 44px);
+  background: radial-gradient(520px 320px at 78% 120%, color-mix(in srgb, var(--accent-lift, var(--accent)) 55%, transparent), transparent 70%),
+    linear-gradient(115deg, var(--m-band-a) 0%, color-mix(in srgb, var(--m-band-a) 55%, var(--m-band-b)) 46%, var(--m-band-b) 100%); }
+:root[data-look="modern"] .cm-h1, :root[data-look="modern"] .page-title { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.02; letter-spacing: -.025em; font-weight: 700; }
+:root[data-look="modern"] .cm-line, :root[data-look="modern"] .page-answer { font-size: clamp(15px, 1.25vw, 18.5px); }
+:root[data-look="modern"] .cm-head .cm-eyebrow, :root[data-look="modern"] .page-eyebrow { display: inline-block; justify-self: start; background: rgba(255, 255, 255, .16); border-radius: 999px; padding: 6px 13px; color: #fff; font-size: 10.5px; letter-spacing: .14em; }
+:root[data-look="modern"] .cm-stamp { background: rgba(255, 255, 255, .12); border-radius: 16px; padding: 10px 14px; color: #fff; }
+
+/* --- figures: big numbers, each tile its own colour ------------------------------- */
+:root[data-look="modern"] .cm-v, :root[data-look="modern"] .cm-strip .strip-value { font-size: clamp(32px, 3.3vw, 46px); font-weight: 700; letter-spacing: -.03em; }
+:root[data-look="modern"] .st-tiles .cm-v { font-size: clamp(24px, 2.4vw, 34px); }
+:root[data-look="modern"] .cm-fig, :root[data-look="modern"] .cm-strip .strip-item { border-radius: 26px; overflow: hidden; }
+:root[data-look="modern"] .cm-fig .cm-eyebrow, :root[data-look="modern"] .cm-strip .fig-open, :root[data-look="modern"] .cm-strip .strip-label { font-weight: 600; letter-spacing: .1em; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:first-child, :root[data-look="modern"] .cm-strip .strip-item:first-child {
+  background: radial-gradient(240px 180px at 105% 0%, color-mix(in srgb, var(--accent) 75%, transparent), transparent 70%), var(--navy); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(2), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(2) { background: color-mix(in srgb, var(--accent) 16%, var(--paper)); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(3), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(3) { background: color-mix(in srgb, var(--accent-lift, var(--accent)) 20%, var(--paper)); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(4), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(4) { background: color-mix(in srgb, var(--navy) 9%, var(--paper)); }
+:root[data-look="modern"] .cm-fig:has(.cm-fig-go)::after { border-radius: 999px; font-weight: 600; }
+
+/* --- cards: rounder, a headline you can read from across the room ----------------- */
+:root[data-look="modern"] { --m-r: 28px; }
+:root[data-look="modern"] .cm-card { padding: clamp(22px, 2.4vw, 34px); }
+:root[data-look="modern"] .cm-h2 { font-size: clamp(22px, 2vw, 30px); letter-spacing: -.02em; font-weight: 700; }
+:root[data-look="modern"] .cm-h2::before { background: var(--navy); color: #fff; width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 50%; font-size: 12px; letter-spacing: 0; margin-right: 12px; vertical-align: middle; box-shadow: none; padding: 0; }
+:root[data-look="modern"] .cm-sec-head { border-bottom: 0; padding-bottom: 0; }
+:root[data-look="modern"] .cm-from { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); border-radius: 999px; padding: 6px 12px; }
+:root[data-look="modern"] .panel-foot { background: color-mix(in srgb, var(--accent) 8%, var(--paper)); border-top: 0; }
+
+/* --- charts as graphics: fat round bars, thick lines, no ruled grid ----------------- */
+:root[data-look="modern"] .chart .axis line, :root[data-look="modern"] .chart .axis path { stroke: transparent; }
+:root[data-look="modern"] .chart line.zero, :root[data-look="modern"] .chart .zero { stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
+:root[data-look="modern"] .chart text { font-weight: 500; fill: var(--ink-faint); }
+:root[data-look="modern"] .cm-card svg rect:not(.hit) { rx: 9px; }
+:root[data-look="modern"] .chart path[fill="none"], :root[data-look="modern"] .chart polyline { stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-look="modern"] .chart .pt { stroke: var(--paper); stroke-width: 2.5; }
+:root[data-look="modern"] .chart-legend span { background: color-mix(in srgb, var(--navy) 6%, var(--paper)); border-radius: 999px; padding: 5px 12px; font-weight: 500; }
+:root[data-look="modern"] .chart-legend i { border-radius: 50%; }
+
+/* --- lists and tables: rows as soft blocks, not ruled lines -------------------------- */
+:root[data-look="modern"] .cm-card .rows > .row-item { border: 0; border-radius: 16px; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); margin-bottom: 6px; padding: 13px 16px; }
+:root[data-look="modern"] .cm-card .rows > .row-item:not([data-click]) { border-bottom: 0; border-radius: 16px; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); padding: 13px 16px; }
+:root[data-look="modern"] .cm-card .rows > .row-item.is-key, :root[data-look="modern"] .cm-card .rows > .row-item[aria-current], :root[data-look="modern"] .cm-card .rows > .row-item.on { background: var(--navy); color: #fff; box-shadow: none; }
+:root[data-look="modern"] .cm-card .rows > .row-item.on * , :root[data-look="modern"] .cm-card .rows > .row-item.is-key * { color: #fff; }
+:root[data-look="modern"] .cm-card .t th { border-bottom: 0; background: color-mix(in srgb, var(--navy) 6%, var(--paper)); padding-top: 10px; padding-bottom: 10px; }
+:root[data-look="modern"] .cm-card .t th:first-child { border-radius: 12px 0 0 12px; } :root[data-look="modern"] .cm-card .t th:last-child { border-radius: 0 12px 12px 0; }
+:root[data-look="modern"] .cm-card .t td { border-bottom-color: color-mix(in srgb, var(--navy) 6%, transparent); padding-top: 13px; padding-bottom: 13px; }
+:root[data-look="modern"] .cm-card .t tr.total td { border-top: 0; background: color-mix(in srgb, var(--accent) 9%, var(--paper)); font-weight: 700; }
+:root[data-look="modern"] .cm-card .t tr.total td:first-child { border-radius: 12px 0 0 12px; } :root[data-look="modern"] .cm-card .t tr.total td:last-child { border-radius: 0 12px 12px 0; }
+:root[data-look="modern"] .cm-task { border: 0; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); border-radius: 18px; padding-top: 16px; padding-bottom: 16px; }
+:root[data-look="modern"] .cm-task:hover { background: var(--paper); }
+:root[data-look="modern"] .cm-task::before { width: 5px; border-radius: 5px; top: 14px; bottom: 14px; }
+:root[data-look="modern"] .cm-task .t b { font-size: 15.5px; }
+:root[data-look="modern"] .tag { font-weight: 600; padding: 5px 11px; }
+
+/* --- buttons: one bold shape ---------------------------------------------------------- */
+:root[data-look="modern"] .btn.primary { background: linear-gradient(110deg, var(--navy), color-mix(in srgb, var(--accent) 70%, var(--navy))); border: 0; color: #fff; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--navy) 70%, transparent); }
+:root[data-look="modern"] .btn:not(.sm) { height: 40px; padding: 0 18px; font-weight: 600; }
+:root[data-look="modern"] .cm-right .btn, :root[data-look="modern"] .cm-sec-head .btn { height: 36px; padding: 0 16px; font-weight: 600; border-color: transparent; background: color-mix(in srgb, var(--navy) 7%, var(--paper)); }
+:root[data-look="modern"] .cm-right .btn:hover, :root[data-look="modern"] .cm-sec-head .btn:hover { background: var(--navy); color: #fff; }
+:root[data-look="modern"] #bar .pill { border: 0; box-shadow: var(--m-lift); min-height: 38px; }
+:root[data-look="modern"] #bar .basis { border: 0; box-shadow: var(--m-lift); }
+:root[data-look="modern"] #bar .basis .on, :root[data-look="modern"] #bar .basis [aria-pressed="true"] { background: var(--navy); color: #fff; border-radius: 999px; }
+
+/* ---------------------------------------------------------------- a brand in motion
+   brand.motif and type.caps (world.js band()): the page band as a scene in layers. Every layer moves by
+   its own depth (--z): toward the pointer (--mx, --my, each -0.5 to 0.5) and up as the page scrolls (--sy). */
+:root[data-look="modern"] .m-sky { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --mx: 0; --my: 0; --sy: 0; }
+:root[data-look="modern"] .m-sky > * { translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px - var(--sy) * var(--z) * .012px);
+  transition: translate .5s cubic-bezier(.2, .8, .2, 1); }
+:root[data-look="modern"] .m-cloud { position: absolute; border-radius: 50%; filter: blur(28px); background: rgba(255, 255, 255, .16); --z: 18; animation: m-cloud 38s ease-in-out infinite alternate; }
+:root[data-look="modern"] .m-cloud.c1 { width: 46%; height: 70%; left: 22%; top: -34%; }
+:root[data-look="modern"] .m-cloud.c2 { width: 34%; height: 60%; left: 58%; top: 58%; --z: 30; opacity: .7; animation-duration: 52s; animation-direction: alternate-reverse; }
+:root[data-look="modern"] .m-cloud.c3 { width: 26%; height: 46%; left: -6%; top: 50%; --z: 12; opacity: .55; animation-duration: 64s; }
+@keyframes m-cloud { to { transform: translate3d(9%, 5%, 0) scale(1.12); } }
+:root[data-look="modern"] .m-ghost { position: absolute; right: 1.5%; bottom: -.16em; white-space: nowrap; --z: 26;
+  font-family: var(--font-display, inherit); font-weight: 800; font-size: clamp(96px, 17vw, 250px); line-height: .8; letter-spacing: .03em; text-transform: uppercase;
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .13); background: linear-gradient(100deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 70%); -webkit-background-clip: text; background-clip: text;
+  animation: m-ghost 1.3s var(--m-ease) backwards; }
+@keyframes m-ghost { from { transform: translate3d(9%, 0, 0); opacity: 0; letter-spacing: .12em; } }
+/* the formation: three of the brand's mark, the lead nearest. Each arrives along its own path, then holds. */
+:root[data-look="modern"] .m-wing { position: absolute; right: 2%; top: 0; bottom: 0; width: min(38%, 470px); --z: 0; }
+:root[data-look="modern"] .m-plane { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 2.6; opacity: var(--o);
+  translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px - var(--sy) * var(--z) * .02px); rotate: calc(var(--mx) * var(--z) * .09deg);
+  transition: translate .45s cubic-bezier(.2, .8, .2, 1), rotate .6s cubic-bezier(.2, .8, .2, 1);
+  animation: m-arrive 1.5s cubic-bezier(.16, .84, .24, 1) backwards; animation-delay: var(--d); }
+:root[data-look="modern"] .m-plane.p1 { --w: 58%; --x: 34%; --y: 12%; --o: .5; --z: 46; --d: .1s; }
+:root[data-look="modern"] .m-plane.p2 { --w: 27%; --x: 6%; --y: 52%; --o: .3; --z: 24; --d: .32s; }
+:root[data-look="modern"] .m-plane.p3 { --w: 16%; --x: 58%; --y: 66%; --o: .2; --z: 12; --d: .5s; }
+@keyframes m-arrive { from { transform: translate3d(-130%, 70%, 0) rotate(-16deg) scale(.5); opacity: 0; } 60% { opacity: var(--o); } }
+:root[data-look="modern"] .m-plane b { position: absolute; inset: 0; background: var(--motif) center / contain no-repeat; animation: m-hold 6.5s ease-in-out infinite alternate; animation-delay: var(--d); }
+:root[data-look="modern"] .m-plane.p2 b { animation-duration: 8s; } :root[data-look="modern"] .m-plane.p3 b { animation-duration: 9.5s; }
+@keyframes m-hold { from { transform: translate3d(0, -5%, 0) rotate(-1.2deg); } to { transform: translate3d(1.5%, 6%, 0) rotate(1.4deg); } }
+/* the propeller: a disc of light turning at the nose */
+:root[data-look="modern"] .m-plane b::after { content: ""; position: absolute; left: 50.5%; top: 4%; width: 30%; aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0 12%, rgba(255, 255, 255, .5) 16%, rgba(255, 255, 255, 0) 22% 62%, rgba(255, 255, 255, .5) 66%, rgba(255, 255, 255, 0) 72%);
+  animation: m-prop .32s linear infinite; }
+@keyframes m-prop { to { transform: rotate(360deg); } }
+/* the vapour trail, drawn out behind once the mark has arrived */
+:root[data-look="modern"] .m-plane::before { content: ""; position: absolute; right: 62%; top: 58%; width: 190%; height: 2px; transform-origin: right center; rotate: -9deg;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55)); animation: m-trail 2.6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--d) + .5s); }
+@keyframes m-trail { from { transform: scaleX(0); opacity: 0; } 40% { opacity: 1; } }
+:root[data-look="modern"][data-caps] :is(.cm-h1, .cm-h2, .page-title, .cm-eyebrow, .ag-heat b, table.t th) { text-transform: uppercase; }
+:root[data-look="modern"][data-caps] .cm-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); line-height: .9; letter-spacing: .02em; }
+:root[data-look="modern"][data-caps] .cm-h2 { font-weight: 800; letter-spacing: .03em; font-size: clamp(24px, 2.3vw, 32px); }
+:root[data-look="modern"][data-caps] .cm-v { font-weight: 800; letter-spacing: .01em; }
+@media (max-width: 760px) { :root[data-look="modern"] .m-wing { width: 70%; right: -8%; opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"] .m-sky *, :root[data-look="modern"] .m-sky *::before, :root[data-look="modern"] .m-sky *::after { animation: none !important; transition: none !important; }
+}
+@media print { .m-sky { display: none !important; } }
+
+/* a tile's picker opens outside the tile: the clip that rounds the tile's corner glow comes off while it is
+   open (Matt, 2026-12-10: "when i click on the drop down of the kpi strip, the dropdown list doesnt show"),
+   and the list keeps its own ink on the dark first tile */
+:root[data-look="modern"] .cm-strip .strip-item.open { overflow: visible; position: relative; z-index: 6; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu, :root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu * { color: var(--ink); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu .fo-v { color: var(--ink-soft); }
+
+/* ------------------------------------------------------------ the compass
+   The motif recipe (Matt, 2026-12-13: "how do we replicate the graphic design that brought the airplane and
+   propeller ... how do we get that level of quality?"): the brand's own mark, one part that moves the way the real
+   thing moves, and a scene with depth where it has a job. A plane flies and its propeller turns. A compass swings
+   wide, overshoots, and settles on north, then breathes a degree either way, and its bezel turns slowly behind it.
+   brand.scene "compass" puts the brand's own mark (brand.motif) at the centre as the needle. Nothing here is
+   drawn to stand in for the brand: the ring is a plain bezel of ticks. */
+:root[data-look="modern"][data-scene="compass"] .m-wing { right: 20%; width: min(26%, 300px); }
+:root[data-look="modern"][data-scene="compass"] .m-plane { aspect-ratio: 1; left: 50%; top: 50%; width: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); animation: m-dial-in 1.4s cubic-bezier(.16, .84, .24, 1) backwards; animation-delay: var(--d);
+  rotate: calc(var(--mx) * var(--z) * .22deg); }
+:root[data-look="modern"][data-scene="compass"] .m-plane::before, :root[data-look="modern"][data-scene="compass"] .m-plane b::after { display: none; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p1 { --w: 62%; --o: .34; --z: 40; --d: .15s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p1 b { animation: m-dial-settle 3.2s cubic-bezier(.3, .1, .2, 1) .15s backwards, m-dial-north 7s ease-in-out 3.4s infinite alternate; }
+/* the bezel: a ring of ticks, the four cardinal ones longer, turning once in four minutes */
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2 { --w: 96%; --o: .5; --z: 22; --d: 0s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2 b { background: none; border-radius: 50%; animation: m-dial-turn 150s linear infinite;
+  background-image: repeating-conic-gradient(from -0.6deg, rgba(255, 255, 255, .55) 0 1.2deg, transparent 1.2deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); }
+/* a second, fainter ring further out gives the dial its depth */
+:root[data-look="modern"][data-scene="compass"] .m-plane.p3 { --w: 128%; --o: .5; --z: 10; --d: .1s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p3 b { background: none; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .16); animation: m-dial-turn 380s linear infinite reverse; }
+@keyframes m-dial-in { from { opacity: 0; scale: .82; } }
+@keyframes m-dial-settle { 0% { transform: rotate(-78deg); } 34% { transform: rotate(24deg); } 56% { transform: rotate(-11deg); } 74% { transform: rotate(5deg); } 88% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); } }
+@keyframes m-dial-north { from { transform: rotate(-1.1deg); } to { transform: rotate(1.3deg); } }
+@keyframes m-dial-turn { to { transform: rotate(360deg); } }
+/* the compass from its traced parts (brand.layers kind "compass", js/compass.js): the blades come together and
+   the star swings as the needle, so the one-piece swing above stands down and the mark sits clear of the title */
+:root[data-look="modern"][data-scene="compass"][data-layers]:not([data-phone]) .m-wing { right: 11%; }
+:root[data-look="modern"][data-scene="compass"][data-layers]:not([data-phone]) .m-plane.p1 { --o: .42; }
+:root[data-look="modern"][data-scene="compass"][data-layers] .m-plane.p1 b { animation: none; }
+@media (max-width: 760px) { :root[data-look="modern"][data-scene="compass"] .m-wing { width: 46%; right: -4%; opacity: .7; } }
+
+/* A plane climbs away as the page scrolls. A compass and a swimming mark do not: they stay where they are in the
+   band and scroll with it (Matt, 2026-12-14, on his phone: "the logo flies up while everything else scrolls
+   normally"). They still lean toward the pointer. */
+:root[data-look="modern"]:is([data-scene="compass"], [data-scene="tide"]) .m-plane { translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px); }
+
+/* ------------------------------------------------------------ the tide
+   The same recipe for a brand whose mark swims. brand.scene "tide" lets the mark (brand.motif) glide in from the
+   left and hold with the slow pitch of something riding a swell, over two lines of swell that drift past at
+   different depths. The swell is a plain sine line, nothing drawn to stand in for the brand. Plain backgrounds
+   and transforms only, so every engine draws it the same way. */
+:root[data-look="modern"][data-scene="tide"] .m-wing { right: 4%; width: min(36%, 440px); }
+:root[data-look="modern"][data-scene="tide"] .m-plane b::after, :root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3)::before { display: none; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p1::before { right: -30%; left: -30%; top: 66%; width: auto; height: 24px; rotate: none; transform-origin: center; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cpath d='M0 12 Q20 1 40 12 T80 12 T120 12 T160 12' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 160px 24px repeat-x; animation: m-tide-drift 7s linear infinite;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent); mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent); }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p1 { aspect-ratio: 1.75; --w: 50%; --x: 30%; --y: 16%; --o: .4; --z: 40; --d: .1s; animation-name: m-tide-in; animation-duration: 2.2s; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p1 b { animation: m-tide-swim 3.6s ease-in-out infinite alternate; transform-origin: 45% 70%; }
+:root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3) { aspect-ratio: auto; height: 24px; animation-name: m-tide-rise; }
+:root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3) b { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cpath d='M0 12 Q20 1 40 12 T80 12 T120 12 T160 12' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 160px 24px repeat-x; animation: m-tide-drift 11s linear infinite;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p2 { --w: 104%; --x: -2%; --y: 68%; --o: .34; --z: 22; --d: .5s; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p3 { --w: 84%; --x: 14%; --y: 82%; --o: .18; --z: 10; --d: .7s; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p3 b { --tw: 112px; background-size: 112px 17px; animation-duration: 17s; animation-direction: reverse; }
+/* The mark in its parts (brand.layers): js/tide.js draws it as one SVG from the mark's own traced outlines and
+   moves the rays and the curl under the crest. Here it only gets its box. */
+:root[data-look="modern"][data-layers] .m-plane.p1 b { background: none; }
+:root[data-look="modern"][data-layers] .m-plane.p1 b svg.t-mark { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+@keyframes m-tide-in { from { transform: translate3d(-90%, 26%, 0) rotate(7deg) scale(.8); opacity: 0; } 60% { opacity: var(--o); } }
+@keyframes m-tide-swim { from { transform: translate3d(-.6%, -2.4%, 0) rotate(-1.6deg); } to { transform: translate3d(.8%, 2.6%, 0) rotate(1.4deg); } }
+@keyframes m-tide-rise { from { transform: translate3d(0, 60%, 0); opacity: 0; } }
+@keyframes m-tide-drift { to { background-position-x: calc(var(--tw, 160px) * -1); } }
+@media (max-width: 760px) { :root[data-look="modern"][data-scene="tide"] .m-wing { width: 58%; right: -6%; opacity: .7; } }
+
+/* ------------------------------------------------------------ a mark in its own parts
+   brand.layers kind "parts" (tenant/motif_parts.py, js/parts.js): the brand's traced outlines, each doing the job
+   it does in life. A gas lantern lights and flickers, a pin drops and the county spreads out from it, brackets
+   open and focus, a laurel grows round its shield, a fern unfurls. The band only gives the mark its seat, clear
+   of the stamp at the right, and it scrolls with the band. */
+:root[data-look="modern"][data-mark] .m-wing { right: 23%; width: min(15%, 166px); }
+:root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: min(20%, 236px); right: 24%; }
+:root[data-look="modern"][data-mark] .m-plane:is(.p2, .p3) { display: none; }
+:root[data-look="modern"][data-mark] .m-plane.p1 { aspect-ratio: 1; --w: 100%; left: 0; top: 50%; margin-top: -50%; --o: .62; --z: 26; animation: m-mark-in .5s ease-out backwards;
+  translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px); rotate: none; }
+:root[data-look="modern"][data-mark][data-scene="lantern"] .m-plane.p1 { --o: 1; }
+:root[data-look="modern"][data-mark] .m-plane.p1::before, :root[data-look="modern"][data-mark] .m-plane.p1 b::after { display: none; }
+:root[data-look="modern"][data-mark] .m-plane.p1 b { animation: none; }
+@keyframes m-mark-in { from { opacity: 0; } }
+/* a laptop or a tablet: the mark gives the company's name its room and stays clear of the stamp */
+@media (max-width: 1420px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 104px; right: 218px; }
+  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 132px; right: 218px; }
+}
+@media (max-width: 1320px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 45px; }
+}
+@media (max-width: 1220px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 84px; }
+  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 104px; }
+  :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 39px; }
+}
+@media (max-width: 1100px) { :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { opacity: .5; } }
+
+/* ---------------------------------------------------------------- brand charms
+   brand.charm: a small glyph of the client's own world that turns up where a hover has room for it. Three
+   places: the corner of a figure tile, before the name on a table row, and in a section's number badge.
+   Each charm moves its own way: a plane flies in, a turtle walks, a camera flashes, a hard hat drops. */
+:root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item)::after { content: ""; display: block; position: absolute; right: 16px; top: 14px; width: 42px; height: 28px;
+  background: var(--accent-lift, var(--accent)); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; opacity: 0; pointer-events: none; }
+:root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item) { position: relative; }
+:root[data-look="modern"][data-charm="plane"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-plane .9s cubic-bezier(.16, .84, .24, 1) forwards, charm-hover 2.4s ease-in-out .9s infinite alternate; }
+:root[data-look="modern"][data-charm="turtle"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-turtle 1.6s steps(8) forwards; }
+:root[data-look="modern"][data-charm="camera"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-camera .7s cubic-bezier(.3, 1.5, .4, 1) forwards; }
+:root[data-look="modern"][data-charm="hardhat"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-hardhat .7s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes charm-plane { from { opacity: 0; transform: translate3d(-150px, 46px, 0) rotate(-22deg) scale(.6); } 30% { opacity: 1; } to { opacity: .95; transform: none; } }
+@keyframes charm-hover { to { transform: translate3d(3px, -4px, 0) rotate(2.5deg); } }
+@keyframes charm-turtle { from { opacity: 1; transform: translate3d(70px, 0, 0) rotate(0); } 25% { transform: translate3d(52px, -2px, 0) rotate(-5deg); } 50% { transform: translate3d(34px, 0, 0) rotate(4deg); } 75% { transform: translate3d(16px, -2px, 0) rotate(-5deg); } to { opacity: 1; transform: scaleX(-1); } }
+@keyframes charm-camera { from { opacity: 0; transform: scale(.3) rotate(-18deg); filter: brightness(1); } 55% { opacity: 1; transform: scale(1.2) rotate(4deg); filter: brightness(4); } to { opacity: 1; transform: none; filter: brightness(1); } }
+@keyframes charm-hardhat { from { opacity: 0; transform: translate3d(0, -46px, 0) rotate(-24deg); } 60% { opacity: 1; } to { opacity: 1; transform: rotate(-8deg); } }
+:root[data-look="modern"][data-charm="turtle"] :is(.cm-fig, .cm-strip .strip-item)::after { top: auto; bottom: 12px; transform: scaleX(-1); }
+/* a row: the charm pulls in ahead of the name */
+:root[data-look="modern"][data-charm] table.t tbody td:first-child > b:first-child::before { content: ""; display: inline-block; vertical-align: -2px; width: 0; height: 14px; margin-right: 0; opacity: 0;
+  background: var(--accent); -webkit-mask: var(--charm) left center / 20px 14px no-repeat; mask: var(--charm) left center / 20px 14px no-repeat;
+  transition: width .32s cubic-bezier(.2, .8, .2, 1), margin-right .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+:root[data-look="modern"][data-charm] table.t tbody tr:hover td:first-child > b:first-child::before { width: 20px; margin-right: 7px; opacity: 1; }
+/* a section: its number turns over to show the charm */
+:root[data-look="modern"][data-charm] .cm-card:hover .cm-h2::before { content: ""; background: var(--accent) var(--charm) center / 60% auto no-repeat; animation: charm-flip .55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes charm-flip { from { transform: rotateY(180deg) scale(.7); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: none; opacity: 1; }
+  :root[data-look="modern"][data-charm] .cm-card:hover .cm-h2::before { animation: none; }
+}
+@media (hover: none) { :root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item)::after { display: none; } }
+
+/* the charm riding a line chart's marked point (chart.js rider()): one element of the page, its top left
+   corner set on the dot, the glyph standing on that point */
+#pt-rider { position: fixed; left: 0; top: 0; z-index: 240; width: 0; height: 0; pointer-events: none; display: none; transition: transform .28s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+.pt-charm { position: absolute; left: -30px; top: -42px; width: 60px; height: 40px; display: grid; place-items: end center; rotate: var(--tilt, 0deg); transform-origin: 50% 100%; transition: rotate .28s cubic-bezier(.2, .8, .2, 1); }
+.pt-charm i { position: relative; display: block; width: 40px; aspect-ratio: 48 / 34; animation: pt-ride 1.6s ease-in-out infinite alternate; }
+.pt-charm i::before { content: ""; position: absolute; inset: 0; background: var(--ink); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+:root[data-charm="plane"] .pt-charm i::after { content: ""; position: absolute; right: -3px; top: 22%; width: 7px; height: 56%; border-radius: 50%;
+  background: repeating-linear-gradient(180deg, var(--accent) 0 3px, transparent 3px 6px); animation: pt-prop .18s linear infinite; opacity: .9; }
+/* the brand's own mark, nose on: the propeller is a disc of light turning at the nose */
+:root[data-charm="plane"][data-motif] .pt-charm i { width: 58px; aspect-ratio: 2.6; }
+:root[data-charm="plane"][data-motif] .pt-charm i::after { right: auto; left: 50.5%; top: 4%; width: 30%; height: auto; aspect-ratio: 1;
+  background: conic-gradient(var(--accent) 0 10%, transparent 12% 48%, var(--accent) 50% 60%, transparent 62%); animation: pt-spin .3s linear infinite; }
+@keyframes pt-ride { from { transform: translateY(1px); } to { transform: translateY(-3px); } }
+@keyframes pt-prop { to { background-position: 0 6px; } }
+@keyframes pt-spin { to { transform: rotate(360deg); } }
+:root[data-theme="dark"] .pt-charm i::before { background: #fff; }
+@media (prefers-reduced-motion: reduce) { #pt-rider, .pt-charm { transition: none; } .pt-charm i, .pt-charm i::after { animation: none !important; } }
+
+/* ================================================================== paper
+   Matt, 2026-12-10: "we REALLY need to hone in on making sure the printed page is BEAUTIFUL. like nothing
+   messed up or messy. just real clean and good and helpful". A printed page is a report, not a screenshot:
+   a letterhead, the page's title and answer in ink, the figures in one ruled row, each section a clean
+   block that is not cut in half, colour only where colour is the information, and page numbers. Nothing
+   that belongs to the screen (rail, bars, the walkthrough, switches, hovers, motion) reaches the paper. */
+.print-head { display: none; }
+@media print {
+  @page { size: letter landscape; margin: 11mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt system-ui, sans-serif; color: #777; } }
+  :root[data-look="modern"], :root[data-look="modern"] body { background: #fff !important; }
+  :root[data-look="modern"] :is(#rail, #bar, #deco, #demo-note, #hub-tour, .hoverout, .ag-seg, .cm-fold > summary, .cm-fig-go, .fig-menu, .rail-switch, .tour, .sub-tabs, #sheet-wrap, #menu) { display: none !important; }
+  :root[data-look="modern"] * { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+  :root[data-look="modern"] :is(#main, #page, .cm, #app, body) { background: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: auto !important; display: block !important; overflow: visible !important; height: auto !important; }
+  :root[data-look="modern"] #page { font-size: 10.5pt; color: #111; }
+  :root[data-look="modern"] :is(.ag-dot, .ag-pace, .ag-pace i, .ag-heat em, .tag, .ag-scope, .ag-approach, .ag-strip, .ag-craft, .ag-dial, .ag-key i, svg, .ag-alert, .bar-cell i, .cm-h2::before, .ag-sim-say, .row-item i) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* the letterhead */
+  :root[data-look="modern"] .print-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 7px; margin: 0 0 14px; border-bottom: 2.5px solid var(--accent); font-size: 9pt; color: #555; }
+  :root[data-look="modern"] .print-head span:first-child { display: inline-flex; align-items: center; gap: 9px; }
+  :root[data-look="modern"] .print-head img { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root[data-look="modern"] .print-head b { font: 800 13pt var(--font-display, inherit); letter-spacing: .04em; text-transform: uppercase; color: #111; }
+  :root[data-look="modern"] .print-head em { font-style: normal; letter-spacing: .12em; text-transform: uppercase; font-size: 7.5pt; }
+
+  /* the title block */
+  :root[data-look="modern"] :is(.cm-head, .page-head) { display: grid !important; grid-template-columns: 1fr auto; align-items: end; gap: 4px 18px; background: none !important; color: #111 !important; padding: 0 !important; margin: 0 0 12px !important; border-radius: 0 !important; overflow: visible !important; }
+  :root[data-look="modern"] .cm-head .cm-mark { display: none; }
+  :root[data-look="modern"] .cm-head .cm-eyebrow, :root[data-look="modern"] .page-eyebrow { background: none !important; padding: 0 !important; color: var(--accent-deep, var(--accent)) !important; font-size: 8pt; letter-spacing: .14em; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title) { font-size: 26pt !important; line-height: 1 !important; margin: 2px 0 4px !important; color: #111 !important; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title) * { opacity: 1 !important; transform: none !important; }
+  :root[data-look="modern"] :is(.cm-line, .page-answer) { font-size: 11pt !important; max-width: 82ch; color: #222 !important; }
+  :root[data-look="modern"] .cm-stamp { background: none !important; border: 1px solid #bbb; border-radius: 999px; padding: 3px 10px !important; font-size: 8.5pt; color: #333 !important; align-self: start; }
+
+  /* the figures: one ruled row */
+  :root[data-look="modern"] :is(.cm-figs, .st-tiles, .cm-strip .strip) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 !important; border: 1px solid #c9c9c9 !important; border-radius: 8px !important; overflow: hidden !important; margin: 0 0 14px !important; background: none !important; break-inside: avoid; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item) { background: none !important; border: 0 !important; border-left: 1px solid #dcdcdc !important; border-radius: 0 !important; padding: 9px 11px !important; transform: none !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item):first-child { border-left: 0 !important; border-top: 3px solid var(--accent) !important; padding-top: 6px !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item) :is(*, *::before) { color: #111 !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item)::after { display: none !important; }
+  :root[data-look="modern"] :is(.cm-fig .cm-eyebrow, .cm-strip .strip-label, .cm-strip .fig-open) { font-size: 7pt !important; letter-spacing: .1em; color: #555 !important; border: 0 !important; background: none !important; padding: 0 !important; }
+  :root[data-look="modern"] .cm-strip .fig-open svg { display: none; }
+  :root[data-look="modern"] :is(.cm-v, .cm-strip .strip-value) { font-size: 19pt !important; margin-top: 3px !important; }
+  :root[data-look="modern"] :is(.cm-sub, .cm-strip .strip-note) { font-size: 8pt !important; color: #444 !important; }
+  :root[data-look="modern"] .cm-strip .strip-item svg :is(path, polyline, line)[stroke] { stroke: #333 !important; }
+
+  /* sections: ruled blocks that stay whole where they can */
+  :root[data-look="modern"] .cm-ops-grid { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 12px !important; }
+  :root[data-look="modern"] .cm-ops-grid > * { grid-column: span 12 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c8 { grid-column: span 8 !important; } :root[data-look="modern"] .cm-ops-grid > .cm-ops-c7 { grid-column: span 7 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c6 { grid-column: span 6 !important; } :root[data-look="modern"] .cm-ops-grid > .cm-ops-c5 { grid-column: span 5 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c4 { grid-column: span 4 !important; }
+  :root[data-look="modern"] :is(.cm-card, .panel) { background: #fff !important; border: 1px solid #cfcfcf !important; border-radius: 8px !important; padding: 12px 14px !important; margin: 0 0 12px !important; break-inside: avoid; transform: none !important; opacity: 1 !important; }
+  :root[data-look="modern"] .cm-ops-grid :is(.cm-card, .panel) { margin: 0 !important; }
+  :root[data-look="modern"] :is(.cm-card, .panel):has(table.t tbody tr:nth-child(9)) { break-inside: auto; }
+  :root[data-look="modern"] .cm-sec-head { break-after: avoid; margin-bottom: 8px !important; }
+  :root[data-look="modern"] .cm-h2 { font-size: 13pt !important; color: #111 !important; }
+  :root[data-look="modern"] .cm-h2::before { width: 20px !important; height: 20px !important; font-size: 7.5pt !important; background: #111 !important; color: #fff !important; }
+  :root[data-look="modern"] .cm-note { font-size: 8.5pt !important; color: #444 !important; }
+  :root[data-look="modern"] .cm-from { font-size: 7pt !important; background: none !important; border: 1px solid #ccc; color: #555 !important; }
+  :root[data-look="modern"] .cm-split { gap: 14px !important; }
+  :root[data-look="modern"] .cm-aside, :root[data-look="modern"] .cm-facts { background: none !important; }
+  :root[data-look="modern"] .cm-fold[open] > .cm-fold-b, :root[data-look="modern"] .cm-fold > .cm-fold-b { display: block; }
+  :root[data-look="modern"] .scroll { overflow: visible !important; max-height: none !important; }
+
+  /* tables */
+  :root[data-look="modern"] table.t { width: 100%; font-size: 8.8pt; border-collapse: collapse; }
+  :root[data-look="modern"] table.t thead { display: table-header-group; }
+  :root[data-look="modern"] table.t th { background: none !important; border-bottom: 1.5px solid #111 !important; color: #111 !important; font-size: 7pt !important; padding: 4px 6px !important; border-radius: 0 !important; }
+  :root[data-look="modern"] table.t td { padding: 5px 6px !important; border-bottom: 1px solid #e2e2e2 !important; background: none !important; vertical-align: top; }
+  :root[data-look="modern"] table.t tr { break-inside: avoid; }
+  :root[data-look="modern"] tr.ag-at td:first-child { box-shadow: none !important; }
+  :root[data-look="modern"] :is(.ag-sub, .ag-why) { font-size: 7.5pt; }
+  :root[data-look="modern"] .tag { font-size: 7.5pt !important; padding: 1px 7px !important; }
+
+  /* agency pieces */
+  :root[data-look="modern"] .ag-heat em { padding: 7px 2px; font-size: 11pt; border-radius: 6px; }
+  :root[data-look="modern"] .ag-sim { grid-template-columns: 1fr 1.2fr !important; gap: 16px; }
+  :root[data-look="modern"] .ag-deal { padding: 5px 9px; border-radius: 6px; border-color: #d5d5d5; }
+  :root[data-look="modern"] .ag-deal > i { display: none; }
+  :root[data-look="modern"] .ag-deal.on { border-color: var(--accent); border-width: 1.5px; }
+  :root[data-look="modern"] .ag-scope { max-width: 230px; }
+  :root[data-look="modern"] .ag-scope .sweep { display: none; }
+  :root[data-look="modern"] .ag-scope .blip circle { opacity: 1 !important; }
+  :root[data-look="modern"] .ag-approach { break-inside: avoid; }
+  :root[data-look="modern"] .ag-flight, :root[data-look="modern"] .ag-trail { transform: none !important; opacity: 1; }
+  :root[data-look="modern"] .ag-dials { grid-template-columns: repeat(5, 1fr); }
+  :root[data-look="modern"] .ag-dial svg { max-width: 84px; }
+  :root[data-look="modern"] .ag-dial > b { font-size: 14pt; margin-top: -14px; }
+  :root[data-look="modern"] .ag-alerts { grid-template-columns: repeat(3, 1fr) !important; gap: 10px; }
+  :root[data-look="modern"] .ag-alert { padding: 10px; border-radius: 8px; break-inside: avoid; }
+  :root[data-look="modern"] :is(.ag-list li, .ag-cal li) { padding: 6px 0; break-inside: avoid; }
+  :root[data-look="modern"] .ag-goals { gap: 8px; }
+  :root[data-look="modern"] svg.chart { max-height: 190px; }
+  #pt-rider { display: none !important; }
+  :root[data-look="modern"] a { color: inherit !important; text-decoration: none !important; }
+  :root[data-look="modern"] :is(button, .btn):not(.ag-deal):not(.fig-open) { display: none !important; }
+}
+@media print { :root[data-look="modern"] .cm-card:has(.cm-doors) { display: none !important; } }
+
+/* the charm sits in a tile's top right corner on every kind of tile: the strip's own ::after (a rule along
+   its left edge in the older look) had left it over the label (Matt, 2026-12-10) */
+:root[data-look="modern"][data-charm] .cm-strip .strip-item::after { left: auto; bottom: auto; right: 16px; top: 14px; inset-inline-start: auto; border: 0; border-radius: 0; transform-origin: center; }
+:root[data-look="modern"][data-charm="turtle"] .cm-strip .strip-item::after { top: auto; bottom: 12px; }
+
+/* the camera (brand.scene "camera", js/camera.js): one drawn camera in full colour, no copies behind it, and the
+   band takes a warm wash when its flash goes off */
+/* the camera keeps a column of its own at the right of every band, so the print it hangs never lands on the
+   page's words or its stamp */
+@media screen { :root[data-look="modern"][data-scene="camera"]:not([data-phone]) :is(.cm-head, .page-head) { padding-right: calc(min(15%, 160px) + clamp(30px, 4vw, 56px)); } }
+:root[data-look="modern"][data-scene="camera"] .m-wing { right: clamp(14px, 2vw, 28px); width: min(15%, 160px); }
+:root[data-look="modern"][data-scene="camera"] .m-plane:is(.p2, .p3) { display: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane.p1 { aspect-ratio: 3 / 4; --w: 100%; --x: 0%; --y: 2%; --o: 1; --z: 24; animation: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane.p1 b { background: none; animation: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane::before, :root[data-look="modern"][data-scene="camera"] .m-plane b::after { display: none; }
+:root[data-look="modern"][data-scene="camera"] .m-sky::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(40% 90% at 88% 20%, #fffbe8, transparent 70%); opacity: var(--flash, 0); }
+@media (max-width: 760px) { :root[data-look="modern"][data-scene="camera"] .m-wing { width: 22%; right: 3%; opacity: 1; }
+  :root[data-look="modern"][data-scene="camera"]:not([data-phone]) :is(.cm-head, .page-head) { padding-right: calc(22% + 20px); } }

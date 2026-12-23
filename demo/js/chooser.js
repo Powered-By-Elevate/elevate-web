@@ -7,11 +7,11 @@
    This is the first fifteen seconds of every demo, which is why it is a place
    of its own rather than a row of cards at the bottom of a page. */
 
-import * as F from './fmt.js?v=817eb67c96';
-import { esc, brandMark, INDUSTRY_ICON, icon } from './icons.js?v=817eb67c96';
-import { scene } from './scenes.js?v=817eb67c96';
-import { spark } from './chart.js?v=817eb67c96';
-import { PUBLIC } from './site.js?v=817eb67c96';
+import * as F from './fmt.js?v=d33d7d47ef';
+import { esc, brandMark, INDUSTRY_ICON, icon } from './icons.js?v=d33d7d47ef';
+import { scene } from './scenes.js?v=d33d7d47ef';
+import { spark } from './chart.js?v=d33d7d47ef';
+import { PUBLIC } from './site.js?v=d33d7d47ef';
 
 let cards = null;
 
