@@ -18,13 +18,13 @@
    where it always was: pages in settings.js, scope in query.js, money in
    fmt.js. A sample person is a level with a name on it, nothing more. */
 
-import * as F from './fmt.js?v=817eb67c96';
-import { Q } from './query.js?v=817eb67c96';
-import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=817eb67c96';
-import { scene } from './scenes.js?v=817eb67c96';
-import { spark } from './chart.js?v=817eb67c96';
-import { PUBLIC } from './site.js?v=817eb67c96';
-import { entityWord } from './settings.js?v=817eb67c96';
+import * as F from './fmt.js?v=d33d7d47ef';
+import { Q } from './query.js?v=d33d7d47ef';
+import { esc, icon, brandMark, INDUSTRY_ICON } from './icons.js?v=d33d7d47ef';
+import { scene } from './scenes.js?v=d33d7d47ef';
+import { spark } from './chart.js?v=d33d7d47ef';
+import { PUBLIC } from './site.js?v=d33d7d47ef';
+import { entityWord } from './settings.js?v=d33d7d47ef';
 
 export function scopeWord(role, w = entityWord()) {
   return { all: `every ${w.one}`, company: `one ${w.one}`, units: 'assigned units only',
@@ -246,7 +246,7 @@ export function console_({ cfg, rows, display }) {
       </section>
       <div class="ec-stats" data-rise>
         ${stat('Clients', rows.length, 'on this console')}
-        ${stat('Companies', ents, `${units.toLocaleString('en-US')} units of work`)}
+        ${stat('Companies', ents, `${F.plural(units, 'unit', 'units')} of work`)}
         ${stat('Revenue this year', F.figure(F.usd(rev)), 'every client, year to date')}
         ${stat('Waiting on a close', open, open === 1 ? 'client with a tentative month' : 'clients with a tentative month')}
       </div>

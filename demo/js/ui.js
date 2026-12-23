@@ -2,9 +2,9 @@
    tables. Pages compose these rather than writing markup, so every page in
    every industry carries the same material. */
 
-import { esc, icon } from './icons.js?v=817eb67c96';
-import { spark } from './chart.js?v=817eb67c96';
-import * as F from './fmt.js?v=817eb67c96';
+import { esc, icon } from './icons.js?v=d33d7d47ef';
+import { spark } from './chart.js?v=d33d7d47ef';
+import * as F from './fmt.js?v=d33d7d47ef';
 
 export function verdict({ title, body, figs = [] }) {
   return `<section class="verdict">
@@ -51,7 +51,7 @@ export function strip(items, opts = {}) {
       <div class="strip-value">${F.figure(i.value)}</div>
       ${i.note ? `<div class="strip-note" data-own="${esc(i.note)}">${i.note}</div>`
       : `<div class="strip-note" data-own=""></div>`}
-      ${i.spark ? (i.sparkNote ? `<div class="strip-trend">${spark(i.spark, { width: 96, height: 26 })}<span>${esc(i.sparkNote)}</span></div>` : spark(i.spark)) : ''}
+      ${i.spark ? (i.sparkNote ? `<div class="strip-trend">${spark(i.spark, { width: 96, height: 26, color: i.sparkColor })}<span>${esc(i.sparkNote)}</span></div>` : spark(i.spark)) : ''}
       ${pick ? `<div class="fig-menu" role="listbox" hidden>${i.options.map(o =>
         `<button role="option" class="fig-opt" data-id="${esc(o.id)}"
            data-fig="${esc(F.figure(o.value))}" data-note="${esc(o.note || '')}"
@@ -212,7 +212,11 @@ export function fresh(q, s) {
   const tentative = month > q.closed;
   return `<div class="fresh ${tentative ? 'stale' : ''}">
     <i class="dot"></i>
-    <span>${!q.closed ? '<b>No month is signed off yet.</b> Every figure here is tentative.' : tentative
+    <span>${q.reconClose ? (!q.closed ? '<b>No account is reconciled yet.</b>' : tentative
+      ? `<b>${F.monthName(month, true)} ${q.openWord(month) === 'in progress' ? 'is still in progress' : 'is not reconciled yet'}.</b> The books are reconciled through ${F.monthName(q.closed, true)}${q.holding.length && q.holding.length < 3 ? `, and ${q.holding.map(esc).join(' and ')} ${q.holding.length === 1 ? 'is the account' : 'are the accounts'} to reconcile next` : ''}.`
+      : `Reconciled through ${F.monthName(q.closed, true)}.`)
+      : q.calendarClose ? (tentative ? `<b>${F.monthName(month, true)} is still in progress.</b> Its figures move until the month ends.` : `Books through ${F.monthName(q.closed, true)}.`)
+      : !q.closed ? '<b>No month is signed off yet.</b> Every figure here is tentative.' : tentative
       ? `<b>${F.monthName(month, true)} is tentative.</b> ${F.monthName(q.closed, true)} is the last month signed off by both finance and the chief executive.`
       : `Signed off through ${F.monthName(q.closed, true)}.`}</span>
     <span class="muted">· ${s.connectedIn('finance').length

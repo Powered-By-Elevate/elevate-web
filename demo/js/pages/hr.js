@@ -12,12 +12,12 @@
    HR system sends. Where no HR system is connected the pages say so and name the one to connect,
    and draw no figure at all. Hiring draws numbers only where the system holds hiring (`ats` in
    config/connectors.json). */
-import * as F from '../fmt.js?v=817eb67c96';
-import * as C from '../chart.js?v=817eb67c96';
-import * as U from '../ui.js?v=817eb67c96';
-import * as M from '../calm.js?v=817eb67c96';
-import { esc, icon } from '../icons.js?v=817eb67c96';
-import { link as safeLink } from '../safe.js?v=817eb67c96';
+import * as F from '../fmt.js?v=d33d7d47ef';
+import * as C from '../chart.js?v=d33d7d47ef';
+import * as U from '../ui.js?v=d33d7d47ef';
+import * as M from '../calm.js?v=d33d7d47ef';
+import { esc, icon } from '../icons.js?v=d33d7d47ef';
+import { link as safeLink } from '../safe.js?v=d33d7d47ef';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -189,7 +189,7 @@ const home = page('HR home', ({ q, s, sys }) => {
   });
 
   return M.page(head(sys, 'HR home',
-    `<b>${F.num(all.length)}</b> people, <b>${F.num(outToday.length)}</b> out today and <b>${F.num(expiring.length)}</b> ${expiring.length === 1 ? 'certification' : 'certifications'} lapsed or due within 30 days.`) +
+    `<b>${F.num(all.length)}</b> ${F.noun(all.length, 'person', 'people')}, <b>${F.num(outToday.length)}</b> out today and <b>${F.num(expiring.length)}</b> ${expiring.length === 1 ? 'certification' : 'certifications'} lapsed or due within 30 days.`) +
     figs([
       { label: 'Headcount', value: F.num(all.length), note: `${leave} on leave` },
       ats ? { label: 'Open roles', value: F.num(roles.length), note: `in ${esc(shortOf(sys))} recruiting` }
@@ -254,7 +254,7 @@ const people = page('People', ({ q, s, sys, subtab }) => {
       fold: sorted.length > SHOW ? table(sorted.slice(SHOW)) : '', foldLabel: `Show the other ${sorted.length - SHOW}` });
 
   return M.page(head(sys, 'People',
-    `<b>${F.num(all.length)}</b> people across <b>${depts.length}</b> departments, with an average tenure of <b>${avgTen.toFixed(1)}</b> years.`) +
+    `<b>${F.num(all.length)}</b> ${F.noun(all.length, 'person', 'people')} across <b>${depts.length}</b> departments, with an average tenure of <b>${avgTen.toFixed(1)}</b> ${F.noun(avgTen.toFixed(1), 'year', 'years')}.`) +
     figs([
       { label: 'People', value: F.num(all.length), note: `${all.filter(r => r.st === 'On leave').length} on leave` },
       { label: 'Full time', value: F.num(ft), note: F.pct(ft / Math.max(1, all.length) * 100, 0) + ' of the team' },
@@ -275,7 +275,7 @@ const person = page('Employee', ({ q, s, sys, arg }) => {
   const pend = h.timeoff.pending.filter(x => x.id === r.id);
   const certs = h.compliance.expiring.filter(x => x.n === r.n);
   const card = h.attendance.cards.find(c => c.id === r.id);
-  const tenure = pay.yrs < 1 ? `${Math.max(1, Math.round(pay.yrs * 12))} months` : `${pay.yrs.toFixed(1)} years`;
+  const tenure = pay.yrs < 1 ? `${F.plural(Math.max(1, Math.round(pay.yrs * 12)), 'month', 'months')}` : `${F.plural(Number(pay.yrs.toFixed(1)), 'year', 'years', 1)}`;
 
   const record = M.section({
     title: 'The record', src: shortOf(sys), right: actIn(sys, 'Edit this record'),
@@ -347,7 +347,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
       <div class="cm-hr-run done"><i></i><span class="cm-eyebrow">Last run, paid</span><b>${day(lastPay)}</b><em>${F.money(lastGross)} gross</em></div>
       <div class="cm-hr-run next"><i></i><span class="cm-eyebrow">Next run</span><b>${day(pr.payday)}</b><em>submit by ${day(pr.runBy)}</em></div></div>`,
     aside: M.facts([
-      { k: 'Gross', v: F.money(pr.gross), hl: true, sub: `${F.num(pr.people)} people` },
+      { k: 'Gross', v: F.money(pr.gross), hl: true, sub: `${F.plural(pr.people, 'person', 'people')}` },
       { k: 'Net to employees', v: F.money(pr.net) },
       { k: 'Employer taxes', v: F.money(pr.taxesEr) },
       { k: 'Total debit', v: F.money(pr.debit), sub: `from the account on ${day(addDays(pr.payday, -2))}` },
@@ -410,7 +410,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
   });
 
   return M.page(head(sys, 'Payroll & labor',
-    `The next run pays <b>${F.num(pr.people)}</b> people on <b>${dayY(pr.payday)}</b>, ${moved >= 0 ? 'up' : 'down'} <b>${F.money(Math.abs(moved))}</b> on the last run.`) +
+    `The next run pays <b>${F.num(pr.people)}</b> ${F.noun(pr.people, 'person', 'people')} on <b>${dayY(pr.payday)}</b>, ${moved >= 0 ? 'up' : 'down'} <b>${F.money(Math.abs(moved))}</b> on the last run.`) +
     figs([
       { label: 'Payroll a year', value: F.money(pay.allIn), note: 'all in, taxes and benefits' },
       ...(pay.direct && !byDept ? [
@@ -517,7 +517,7 @@ const hiring = page('Recruitment', ({ q, s, sys }) => {
     aside: M.facts([
       { k: 'Pass the screen', v: F.pct(tot[1] / Math.max(1, tot[0]) * 100, 0), sub: 'of applicants' },
       { k: 'Offers out', v: F.num(tot[3]), hl: true },
-      oldest ? { k: 'Open longest', v: `${oldest.days} days`, sub: esc(oldest.t) } : null,
+      oldest ? { k: 'Open longest', v: `${F.plural(oldest.days, 'day', 'days')}`, sub: esc(oldest.t) } : null,
     ]),
   });
   const roles = M.section({
@@ -538,7 +538,7 @@ const hiring = page('Recruitment', ({ q, s, sys }) => {
   });
 
   return M.page(head(sys, 'Recruitment',
-    `<b>${g.reqs.length}</b> open roles with <b>${F.num(tot[0])}</b> applicants between them. Roles fill in <b>${g.timeToFill}</b> days on average.`) +
+    `<b>${g.reqs.length}</b> open roles with <b>${F.num(tot[0])}</b> applicants between them. Roles fill in <b>${g.timeToFill}</b> ${F.noun(g.timeToFill, 'day', 'days')} on average.`) +
     figs([
       { label: 'Open roles', value: F.num(g.reqs.length), note: `in ${esc(shortOf(sys))} recruiting` },
       { label: 'Applicants', value: F.num(tot[0]), note: `${tot[2]} interviewed` },

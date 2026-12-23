@@ -22,9 +22,43 @@ export const hex = (v, fallback = '#176599') => (typeof v === 'string' && HEX.te
 
 /* An image the page may draw: one embedded in the build, or a file of this site's own.
    Never another host, so a brand cannot make a viewer's browser call out anywhere. */
+/* the little brand details a client may pick (settings.js draws them) */
+export const CHARMS = ['plane', 'turtle', 'camera', 'hardhat'];
+
 export function image(v) {
   if (typeof v !== 'string' || !v) return null;
   return IMAGE.test(v) || PATH.test(v) ? v : null;
+}
+
+/* a mark's moving parts, traced (tenant/motif_vector.py): outlines as path data, and plain numbers */
+const PATHD = /^[MLCZ0-9 .\-]{10,40000}$/;
+const nums = (v, n, lo, hi) => Array.isArray(v) && v.length >= n && v.length <= Math.max(n, 2000) && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
+export const PLAYS = ['lantern', 'pin', 'brackets', 'laurel', 'fern', 'ring', 'join', 'write', 'roll', 'eye', 'trace'];
+function layers(v) {
+  if (!v || typeof v !== 'object') return null;
+  if (v.kind === 'compass') {   // tenant/motif_compass.py: one blade, how many, the centre, the star between them
+    if (![v.blade, v.star].every(d => typeof d === 'string' && PATHD.test(d))) return null;
+    if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.c, 2, -4000, 4000) || v.c.length !== 2 || !nums([v.n, v.r], 2, 1, 4000) || v.n > 24) return null;
+    return { kind: 'compass', box: v.box.slice(), c: v.c.slice(), n: Math.round(v.n), r: v.r, blade: v.blade, star: v.star };
+  }
+  if (v.kind === 'parts') {   // tenant/motif_parts.py: named outlines, moved by js/parts.js
+    if (!PLAYS.includes(v.play) || !nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.at, 2, -4000, 4000) || v.at.length !== 2) return null;
+    if (!Array.isArray(v.parts) || !v.parts.length || v.parts.length > 60) return null;
+    if (!v.parts.every(p => p && typeof p.d === 'string' && PATHD.test(p.d) && typeof p.as === 'string' && /^[a-z]{3,8}$/.test(p.as) && nums(p.c, 2, -4000, 4000) && p.c.length === 2)) return null;
+    const r = nums([v.r], 1, 1, 4000) ? v.r : 0;
+    if (v.play === 'ring' && !r) return null;
+    return { kind: 'parts', play: v.play, box: v.box.slice(), at: v.at.slice(), ...(r ? { r } : {}), parts: v.parts.map(p => ({ as: p.as, d: p.d, c: p.c.slice() })) };
+  }
+  const R = v.rays || {}, F = v.floor || {}, C = v.curl || {};
+  if (![v.body, v.sky, v.sea].every(d => typeof d === 'string' && PATHD.test(d))) return null;
+  if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.sun, 3, -4000, 4000) || v.sun.length !== 3) return null;
+  if (!nums([R.a0, R.n, R.r1, R.r2, R.w], 5, -4000, 4000) || R.n < 2 || R.n > 48 || R.w <= 0) return null;
+  if (!nums(F.y, 8, -4000, 4000) || !nums(F.top, 8, -4000, 4000) || F.y.length !== F.top.length || !nums([F.x], 1, -4000, 4000)) return null;
+  if (!nums([C.top, C.base], 2, -4000, 4000) || C.base - C.top < 1) return null;
+  const e = v.eye || {};
+  const E = nums(e.top, 4, -4000, 4000) && nums(e.bot, 4, -4000, 4000) && e.top.length === e.bot.length && nums([e.x, e.step], 2, -4000, 4000) && e.step > 0 ? { x: e.x, step: e.step, top: e.top.slice(), bot: e.bot.slice() } : null;
+  return { box: v.box.slice(), body: v.body, sky: v.sky, sea: v.sea, sun: v.sun.slice(), rays: { a0: R.a0, n: Math.round(R.n), r1: R.r1, r2: R.r2, w: R.w },
+    floor: { x: F.x, y: F.y.slice(), top: F.top.slice() }, curl: { top: C.top, base: C.base }, eye: E };
 }
 
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback);
@@ -58,6 +92,7 @@ export function brand(b, fallback) {
       display: fontStack(st.display, fontStack(ft.display, 'system-ui, sans-serif')),
       body: fontStack(st.body, fontStack(ft.body, 'system-ui, sans-serif')),
       google: fontSpec(st.google) || fontSpec(ft.google),
+      caps: !!(st.caps ?? ft.caps),          /* headings set in capitals, for a brand whose own headlines are */
     },
     logo: image(src.logo),
     logoDark: image(src.logoDark),
@@ -65,7 +100,12 @@ export function brand(b, fallback) {
     logoWideOn: src.logoWideOn === 'accent' ? 'accent' : '',
     hero: image(src.hero),
     watermark: image(src.watermark),
-    look: src.look === 'bright' ? 'bright' : '',
+    motif: image(src.motif),
+    layers: layers(src.layers),                /* the mark split into the parts that move (tenant/motif_layers.py): the tide turns its sky and breaks its sea */
+    scene: ['compass', 'tide', 'camera', ...PLAYS].includes(src.scene || f.scene) ? (src.scene || f.scene) : '',   /* a brand saved before its scene existed keeps the deployment's */   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
+    charm: CHARMS.includes(src.charm) ? src.charm : '',
+    rider: !!src.rider,                      /* the charm also rides the marked point of a line chart: only for a brand that asks */   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
+    look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
     series: series && (series.light.length || series.dark.length) ? series : null,
   };
 }
