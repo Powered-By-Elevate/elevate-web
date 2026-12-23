@@ -439,7 +439,7 @@ def education():
 <section class="sec grey"><div class="shell"><div style="max-width:760px;margin-bottom:40px;display:grid;gap:14px"><span class="eyebrow">Proof from our family of companies</span><h2 class="h2">Schools Built. <span class="hl">Opened on Time.</span></h2><p style="color:var(--ink2)">Our partner companies build schools across South Carolina and open them on time. Elevate runs the finance and operations behind the teams that built them.</p></div><div class="tiles t3">{builds}</div></div></section>'''
     return page("education", "Education Services", "education", body)
 
-FAQ = [("What is the first step to working with Elevate?", "Book a discovery call. In 45 to 60 minutes we learn your entities or campuses, what is not closing today and what you want off your plate, then send a scoped proposal within a week."),
+FAQ = [("What is the first step to working with Elevate?", "Book a discovery call. In 30 minutes we learn your entities or campuses, what is not closing today and what you want off your plate, then send a scoped proposal within a week."),
        ("How quickly can you take over the work?", "Most clients are fully handed over within 30 days. We connect your books, map your calendar of filings and reports, and take over the work in an orderly handoff."),
        ("Do we have to change our software?", "No. We work in QuickBooks Online, Sage Intacct, Xero, NetSuite, ADP, Paylocity and the other systems you already use."),
        ("Can we start with just one service?", "Yes. Many clients start with the part that is breaking, often the monthly close or payroll, and add services later without rebuilding their reporting."),
